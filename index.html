@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>letters- — текст на фото</title>
+  <meta name="description" content="Введите текст, загрузите фото — letters- предложит 12 вариантов типографского оформления в стиле современных постеров.">
+  <meta name="theme-color" content="#0e0e0c" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f3f0e8" media="(prefers-color-scheme: light)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="letters-">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Unbounded:wght@700&family=Oswald:wght@600;700&family=Playfair+Display:ital,wght@0,500;1,500&family=Caveat:wght@500;700&family=Neucha&family=IBM+Plex+Mono:wght@400;500&family=Montserrat:wght@500;700;800&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/motion@11.18.2/dist/motion.js"></script>
+</head>
+<body>
+  <a class="skip" href="#gallery">К вариантам оформления</a>
+
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">L-</span>
+      <h1>letters-</h1>
+    </div>
+    <button type="button" id="install" class="btn small" hidden>Установить</button>
+  </header>
+
+  <main class="layout" id="main">
+    <section class="compose" aria-labelledby="compose-h">
+      <h2 id="compose-h" class="sr-only">Фото и текст</h2>
+
+      <div class="slot-row">
+        <button type="button" id="pick" class="slot" aria-describedby="slot-hint">
+          <canvas id="slot-canvas" width="240" height="300" aria-hidden="true"></canvas>
+          <span class="slot-label">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a2 2 0 0 1 2-2h1.5l1.4-2h6.2l1.4 2H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            <span id="slot-label-text">Выбрать фото</span>
+          </span>
+        </button>
+        <input id="file" type="file" accept="image/*" hidden>
+        <p id="slot-hint" class="hint">Сейчас показан пример-фон. Выберите своё фото, перетащите файл сюда или вставьте из буфера (Ctrl/⌘ + V).</p>
+      </div>
+
+      <div class="field">
+        <label for="text">Текст</label>
+        <textarea id="text" rows="2" maxlength="80" placeholder="Например: all the things we love" autocomplete="off" autocapitalize="sentences"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="sub">Подпись <span class="opt">необязательно</span></label>
+        <input id="sub" type="text" maxlength="60" placeholder="Название места, дата, цитата…" autocomplete="off">
+      </div>
+
+      <fieldset class="ratios">
+        <legend>Формат</legend>
+        <div class="chips">
+          <label class="chip"><input type="radio" name="ratio" value="4:5" checked><span>4:5</span></label>
+          <label class="chip"><input type="radio" name="ratio" value="3:4"><span>3:4</span></label>
+          <label class="chip"><input type="radio" name="ratio" value="1:1"><span>1:1</span></label>
+          <label class="chip"><input type="radio" name="ratio" value="9:16"><span>9:16</span></label>
+        </div>
+      </fieldset>
+    </section>
+
+    <section id="gallery" class="gallery" aria-labelledby="gallery-h" tabindex="-1">
+      <div class="gal-head">
+        <div>
+          <h2 id="gallery-h">Варианты оформления</h2>
+          <p class="hint">Нажмите на вариант, чтобы настроить цвет, положение и размер.</p>
+        </div>
+        <button type="button" id="shuffle" class="btn">
+          <svg id="shuffle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>
+          <span>Перемешать</span>
+        </button>
+      </div>
+      <ul id="grid" class="grid"></ul>
+    </section>
+  </main>
+
+  <div id="editor" class="editor" role="dialog" aria-modal="true" aria-labelledby="ed-title" hidden>
+    <div class="ed-sheet" id="ed-sheet">
+      <div class="ed-bar">
+        <button type="button" id="ed-close" class="icon-btn" aria-label="Закрыть редактор">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <div class="ed-name">
+          <h2 id="ed-title"></h2>
+          <p id="ed-note" class="hint"></p>
+        </div>
+        <div class="ed-nav">
+          <button type="button" id="ed-prev" class="icon-btn" aria-label="Предыдущий стиль">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+          </button>
+          <button type="button" id="ed-next" class="icon-btn" aria-label="Следующий стиль">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="ed-body">
+        <div class="ed-stage">
+          <canvas id="ed-canvas" role="img" aria-label="Предпросмотр постера"></canvas>
+        </div>
+
+        <div class="ed-controls">
+          <div class="field">
+            <label for="ed-text">Текст</label>
+            <textarea id="ed-text" rows="2" maxlength="80" autocomplete="off"></textarea>
+          </div>
+
+          <div class="ctl" id="ctl-colors">
+            <span class="ctl-label" id="lbl-colors">Цвет</span>
+            <div class="swatches" id="ed-colors" role="group" aria-labelledby="lbl-colors"></div>
+          </div>
+
+          <div class="ctl" id="ctl-pos">
+            <span class="ctl-label" id="lbl-pos">Положение</span>
+            <div class="seg" id="ed-pos" role="group" aria-labelledby="lbl-pos"></div>
+          </div>
+
+          <div class="ctl">
+            <label class="ctl-label" for="ed-scale">Размер <output id="ed-scale-out" for="ed-scale">100%</output></label>
+            <input type="range" id="ed-scale" min="0.6" max="1.4" step="0.05" value="1">
+          </div>
+
+          <button type="button" id="ed-variant" class="btn ghost">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>
+            Другой вариант этого стиля
+          </button>
+
+          <div class="actions">
+            <button type="button" id="ed-save" class="btn primary">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>
+              Сохранить PNG
+            </button>
+            <button type="button" id="ed-share" class="btn" hidden>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+              Поделиться
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
