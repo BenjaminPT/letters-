@@ -45,11 +45,12 @@ export const FONTS = [
   { id: 'glitch', label: 'Rubik Glitch', fam: 'Rubik Glitch', w: 400, gf: 'Rubik+Glitch', kind: 'Глитч', fb: FB.blob },
   { id: 'climate', label: 'Climate Crisis', fam: 'Climate Crisis', w: 400, gf: 'Climate+Crisis', kind: 'Тающий', fb: FB.blob },
   /* авторские «шрифты»: жирная основа + искажение каждой буквы (кириллица работает) */
-  { id: 'botch', label: 'Botch', fam: 'Rubik', w: 900, gf: 'Rubik:wght@900', kind: 'Авторский · чернила', fb: FB.blob, fx: { rot: 0.06, sx: 0.07, sy: 0.08, skew: 0.05, dy: 0.03, dx: 0.0, grow: 0.05, gap: 0.01 } },
-  { id: 'amoeba', label: 'Amoeba', fam: 'Rubik', w: 900, gf: 'Rubik:wght@900', kind: 'Авторский · амёбы', fb: FB.blob, fx: { rot: 0.14, sx: 0.2, sy: 0.18, skew: 0.1, dy: 0.05, dx: 0.02, grow: 0.115, gap: 0.0 } },
-  { id: 'cutstone', label: 'Cut Stone', fam: 'Oswald', w: 700, gf: 'Oswald:wght@700', kind: 'Авторский · вырезка', fb: FB.cond, fx: { rot: 0.08, sx: 0.08, sy: 0.16, skew: 0.2, dy: 0.03, dx: 0.0, grow: 0.025, gap: 0.02 } },
-  { id: 'wonky', label: 'Wonky Cut', fam: 'Rubik', w: 900, gf: 'Rubik:wght@900', kind: 'Авторский · кубики', fb: FB.blob, fx: { rot: 0.2, sx: 0.1, sy: 0.12, skew: 0.26, dy: 0.07, dx: 0.03, grow: 0.075, gap: 0.04 } },
-  { id: 'scrawl', label: 'Scrawl', fam: 'Neucha', w: 400, gf: 'Neucha', kind: 'Авторский · маркер', fb: FB.hand, fx: { rot: 0.1, sx: 0.1, sy: 0.18, skew: 0.1, dy: 0.08, dx: 0.0, grow: 0.035, gap: 0.03 } },
+  { id: 'botch', label: 'Botch', fam: 'Rubik', w: 900, gf: 'Rubik:wght@900', kind: 'Авторский · по образцу', fb: FB.blob, glyphs: 'botch', fx: { rot: 0.06, sx: 0.07, sy: 0.08, skew: 0.05, dy: 0.03, dx: 0, grow: 0.05, gap: 0.01 } },
+  { id: 'blobs', label: 'Blobs', fam: 'Rubik', w: 900, gf: 'Rubik:wght@900', kind: 'Авторский · по образцу', fb: FB.blob, glyphs: 'blobs', fx: { rot: 0.14, sx: 0.2, sy: 0.18, skew: 0.1, dy: 0.05, dx: 0.02, grow: 0.115, gap: 0 } },
+  { id: 'tallcut', label: 'Tall Cut', fam: 'Oswald', w: 700, gf: 'Oswald:wght@700', kind: 'Авторский · по образцу', fb: FB.cond, glyphs: 'tallcut', fx: { rot: 0.05, sx: 0.06, sy: 0.1, skew: 0.12, dy: 0.02, dx: 0, grow: 0.02, gap: 0.02 } },
+  { id: 'wonky', label: 'Wonky Cut', fam: 'Rubik', w: 900, gf: 'Rubik:wght@900', kind: 'Авторский · по образцу', fb: FB.blob, glyphs: 'wonky', fx: { rot: 0.2, sx: 0.1, sy: 0.12, skew: 0.26, dy: 0.07, dx: 0.03, grow: 0.075, gap: 0.04 } },
+  { id: 'laferme', label: 'La Ferme', fam: 'Rubik', w: 900, gf: 'Rubik:wght@900', kind: 'Авторский · по образцу (A–G, L, M, P–V, 0–6)', fb: FB.blob, glyphs: 'laferme', alias: { O: '0', I: '1', Z: '2' }, fx: { rot: 0.05, sx: 0.06, sy: 0.08, skew: 0.08, dy: 0.02, dx: 0, grow: 0.06, gap: 0.03 } },
+  { id: 'scrawl', label: 'Scrawl', fam: 'Neucha', w: 400, gf: 'Neucha', kind: 'Авторский · маркер', fb: FB.hand, fx: { rot: 0.1, sx: 0.1, sy: 0.18, skew: 0.1, dy: 0.08, dx: 0, grow: 0.035, gap: 0.03 } },
   { id: 'bagel', label: 'Bagel Fat One', fam: 'Bagel Fat One', w: 400, gf: 'Bagel+Fat+One', kind: 'Пухлый', fb: FB.blob },
 ];
 const FMAP = Object.fromEntries(FONTS.map((f) => [f.id, f]));
@@ -67,7 +68,42 @@ const F = {
   mono: (s, w = 400) => `${w} ${s}px "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace`,
 };
 
+/* ---------- векторные глифы (трассировка образцов) ---------- */
+const GL = new Map();            // id шрифта → { glyphs: { символ: { a, path } } }
+const glPending = new Map();
+const CYR = { А: 'A', В: 'B', С: 'C', Е: 'E', Ё: 'E', Н: 'H', К: 'K', М: 'M', О: 'O', Р: 'P', Т: 'T', Х: 'X', У: 'Y', І: 'I', Ј: 'J', Ѕ: 'S', а: 'a', в: 'b', с: 'c', е: 'e', ё: 'e', н: 'h', к: 'k', м: 'm', о: 'o', р: 'p', т: 't', х: 'x', у: 'y', і: 'i', ј: 'j', ѕ: 's' };
+export function loadGlyphs(id) {
+  const f = FMAP[id];
+  if (!f || !f.glyphs || GL.has(id)) return Promise.resolve();
+  if (glPending.has(id)) return glPending.get(id);
+  const pr = fetch(new URL('glyphs/' + f.glyphs + '.json', import.meta.url)).then((r) => r.json()).then((j) => {
+    const glyphs = {};
+    for (const [ch, g] of Object.entries(j.glyphs)) {
+      const path = new Path2D();
+      for (const q of g.p) {
+        for (let i = 0; i < q.length; i += 2) (i ? path.lineTo(q[i], q[i + 1]) : path.moveTo(q[0], q[1]));
+        path.closePath();
+      }
+      glyphs[ch] = { a: g.a, path };
+    }
+    GL.set(id, { glyphs });
+  }).catch(() => { glPending.delete(id); });
+  glPending.set(id, pr);
+  return pr;
+}
+const specFor = (id) => { const f = FMAP[id]; return f ? { fx: f.fx || null, gl: f.glyphs ? GL.get(id) || null : null, alias: f.alias || null } : { fx: null, gl: null, alias: null }; };
+function glyphFor(spec, ch) {
+  const G = spec.gl.glyphs;
+  const m = CYR[ch];
+  const tries = [ch, m, ch.toUpperCase(), ch.toLowerCase(), m && m.toUpperCase(), m && m.toLowerCase()];
+  for (const t of tries) if (t && G[t]) return G[t];
+  const al = spec.alias && spec.alias[(m || ch).toUpperCase()];
+  return al && G[al] ? G[al] : null;
+}
+
 export async function ensureFonts(text = '', ids = null) {
+  (ids || []).forEach((id) => loadGlyphs(id));
+  await Promise.all((ids || []).map((id) => glPending.get(id)).filter(Boolean));
   if (!document.fonts || !document.fonts.load) return;
   const sample = (text + ' AaЯя0123').slice(0, 200);
   const list = (ids || ['inter', 'montserrat', 'unbounded', 'rubik', 'oswald', 'playfair', 'caveat', 'neucha', 'plex', 'amatic', 'bubbles', 'puddles', 'wetpaint'])
@@ -145,7 +181,10 @@ function coverRect(ctx, img, x, y, w, h, fx = 0.5, fy = 0.5, zoom = 1) {
   ctx.drawImage(img, (iw - sw) * fx, (ih - sh) * fy, sw, sh, x, y, w, h);
 }
 
+let KEEP_ORIG = false;                       // «оригинальный цвет фото»: стили не тонируют и не затемняют фото
+export const isDark = (hex) => { const h = (hex || '#000').replace('#', ''); const n = h.length === 3 ? h.split('').map((c) => c + c).join('') : h.padEnd(6, '0'); const r = parseInt(n.slice(0, 2), 16), g = parseInt(n.slice(2, 4), 16), b = parseInt(n.slice(4, 6), 16); return 0.299 * r + 0.587 * g + 0.114 * b < 140; };
 function grade(ctx, x, y, w, h, o = {}) {
+  if (KEEP_ORIG) return;
   const { gray = 0, contrast = 1, bright = 0, tint = null } = o;
   x = Math.max(0, Math.round(x)); y = Math.max(0, Math.round(y));
   w = Math.round(w); h = Math.round(h);
@@ -239,7 +278,7 @@ const wordKey = (w) => w.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/
 const fontPx = (ctx) => parseFloat((/([\d.]+)px/.exec(ctx.font) || [0, 40])[1]);
 
 function installPaint(ctx, mode, lw, o) {
-  const hasWords = !!(o && o.hasWords), fx = o && o.fx, rec = !!(o && o.hits);
+  const hasWords = !!(o && o.hasWords), fx = o && o.spec && (o.spec.fx || o.spec.gl), rec = !!(o && o.hits);
   if (mode === 'fill' && !hasWords && !fx && !rec) return () => {};
   const proto = Object.getPrototypeOf(ctx);
   const base = proto.fillText, baseStroke = proto.strokeText;
@@ -259,37 +298,62 @@ function installPaint(ctx, mode, lw, o) {
 
   const startX = (x, w, al) => (al === 'center' ? x - w / 2 : al === 'right' || al === 'end' ? x - w : x);
 
-  /* авторский шрифт: каждая буква со своим наклоном, масштабом и «утолщением» */
-  const fxPaint = (t, x, y) => {
-    if (!fx) { paint(t, x, y); return; }
-    const s = fontPx(ctx), al = ctx.textAlign, rn = o.rng;
-    const chars = [...t];
+  /* авторский шрифт: векторные глифы с образца или искажённые буквы базового шрифта */
+  const fxPaint = (t, x, y, spec = o && o.spec) => {
+    const fxp = spec && spec.fx, gl = spec && spec.gl;
+    if (!fxp && !gl) { paint(t, x, y); return; }
+    const s = fontPx(ctx), al = ctx.textAlign, rn = o.rng, capH = s * 0.72;
+    const fx = fxp || { rot: 0, sx: 0, sy: 0, skew: 0, dy: 0, dx: 0, grow: 0, gap: 0 };
     const pad = (fx.grow + fx.gap) * s;
-    const ws = chars.map((ch) => ctx.measureText(ch).width + pad);
-    const total = ws.reduce((a, b2) => a + b2, 0) - pad;
+    const items = [...t].map((ch) => {
+      const g = gl && ch.trim() ? glyphFor(spec, ch) : null;
+      if (g) return { ch, g, w: g.a * capH + capH * 0.03 };
+      return { ch, w: ctx.measureText(ch).width + (ch.trim() ? pad : ctx.measureText(ch).width * 0) };
+    });
+    const total = items.reduce((a, b2) => a + b2.w, 0) - (items.length && !items[items.length - 1].g ? pad : 0);
     const natural = ctx.measureText(t).width;
-    const k = total > natural ? natural / total : 1;          // втискиваем в ширину, рассчитанную раскладкой
-    const off = ctx.textBaseline === 'middle' ? 0 : s * 0.32;
+    const hasG = items.some((i) => i.g);
+    const k = total > natural ? natural / total : 1;           // втискиваем в ширину, которую посчитала раскладка
+    const bl = ctx.textBaseline;
+    const baseY = bl === 'middle' ? y + capH / 2 : bl === 'top' || bl === 'hanging' ? y + capH + s * 0.08 : y;   // для глифов
+    const off = bl === 'middle' ? 0 : s * 0.32;
     ctx.save();
-    ctx.translate(startX(x, natural, al), 0); ctx.scale(k, 1);
+    ctx.translate(startX(x, hasG ? Math.min(total, natural) : natural, al), 0);
+    ctx.scale(k, hasG ? k : 1);
+    const yScale = hasG ? 1 / k : 1;
     ctx.textAlign = 'left';
     let cx = 0;
-    chars.forEach((ch, i) => {
-      const w0 = ws[i] - pad;
-      if (ch.trim() === '') { cx += ws[i]; return; }
+    items.forEach((it) => {
+      if (it.ch.trim() === '') { cx += it.w || capH * 0.32; return; }
+      if (it.g) {
+        const sc = capH;
+        ctx.save();
+        ctx.translate(cx + capH * 0.015, baseY * yScale);
+        ctx.scale(sc, -sc);
+        ctx.lineJoin = 'round';
+        const lwp = lw / (sc * k);
+        if (mode === 'fill') ctx.fill(it.g.path, 'evenodd');
+        else {
+          if (mode === 'both') { ctx.save(); ctx.strokeStyle = contrastOf(ctx.fillStyle); ctx.lineWidth = lwp * 2; ctx.stroke(it.g.path); ctx.restore(); ctx.fill(it.g.path, 'evenodd'); }
+          else { ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = lwp; ctx.stroke(it.g.path); }
+        }
+        ctx.restore();
+        cx += it.w; return;
+      }
+      const w0 = it.w - pad;
       const j = () => (rn() - 0.5) * 2;
       const rot = j() * fx.rot, sx = 1 + j() * fx.sx, sy = 1 + j() * fx.sy, sk = j() * fx.skew;
       const dx = j() * fx.dx * s, dy = j() * fx.dy * s;
       ctx.save();
-      ctx.translate(cx + w0 / 2 + dx, y - off + dy);
+      ctx.translate(cx + w0 / 2 + dx, (y - off) * yScale + dy);
       ctx.rotate(rot); ctx.transform(sx, 0, sk, sy, 0, 0);
       if (fx.grow && mode === 'fill') {
         ctx.save(); ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = fx.grow * s; ctx.lineJoin = 'round';
-        baseStroke.call(ctx, ch, -w0 / 2, off); ctx.restore();
+        baseStroke.call(ctx, it.ch, -w0 / 2, off); ctx.restore();
       }
-      paint(ch, -w0 / 2, off);
+      paint(it.ch, -w0 / 2, off);
       ctx.restore();
-      cx += ws[i];
+      cx += it.w;
     });
     ctx.restore();
     ctx.textAlign = al;
@@ -341,7 +405,7 @@ function installPaint(ctx, mode, lw, o) {
       if (g.w0 && g.w0.color) ctx.fillStyle = g.w0.color;
       const yy = y + (g.w0 && g.w0.dy ? g.w0.dy * s : 0);
       if (rec && keys[i] && o.keys.has(keys[i])) record(keys[i], g.p, cx, g.w, yy, g.size);
-      fxPaint(g.p, cx, yy);
+      fxPaint(g.p, cx, yy, g.w0 && g.w0.font ? specFor(g.w0.font) : undefined);
       ctx.fillStyle = fill0;
       cx += g.w;
     });
@@ -853,7 +917,7 @@ export const STYLES = [
     draw(c) {
       const { ctx, W, H, u, photo, pal } = c;
       coverRect(ctx, photo, 0, 0, W, H);
-      grade(ctx, 0, 0, W, H, { contrast: 1.05, bright: pal.fg === '#0d0d0d' ? 12 : -14 });
+      grade(ctx, 0, 0, W, H, { contrast: 1.05, bright: isDark(pal.fg) ? 12 : -14 });
       const L = layoutBlock(ctx, (s) => c.fm(s), c.text.toUpperCase(), W * 0.72, 120 * u, 24 * u, 3);
       const lh = L.size * 1.18, subH = c.sub ? 70 * u : 0, total = L.lines.length * lh + subH;
       const y0 = clamp(posFrac(c, 0.5) * H - total / 2, 60 * u, H - 60 * u - total);
@@ -895,7 +959,7 @@ export const STYLES = [
       c.layer(() => {
         ctx.drawImage(ink, 0, 0);
         if (c.sub) {
-          ctx.fillStyle = pal.flat && pal.bg === '#efeadc' ? '#2a52e0' : pal.fg;
+          ctx.fillStyle = pal.flat && pal.bg === '#efeadc' && pal.fg === '#1d1c1a' ? '#2a52e0' : pal.fg;
           ctx.font = F.mono(22 * u, 500); ctx.textBaseline = 'alphabetic';
           const lines = wrapWords(ctx, F.mono(22 * u, 500), c.sub.toUpperCase(), W * 0.4);
           lines.forEach((ln, i) => drawSpaced(ctx, ln, m, H - m - (lines.length - 1 - i) * 30 * u, 1.5 * u, 'left'));
@@ -1067,7 +1131,7 @@ export const STYLES = [
     draw(c) {
       const { ctx, W, H, u, photo, pal, rng } = c;
       coverRect(ctx, photo, 0, 0, W, H);
-      grade(ctx, 0, 0, W, H, { contrast: 1.04, bright: pal.fg === '#111111' ? 10 : -10 });
+      grade(ctx, 0, 0, W, H, { contrast: 1.04, bright: isDark(pal.fg) ? 10 : -10 });
       const chars = [...oneLine(c.text).toUpperCase()].filter((ch) => ch !== ' ');
       const n = Math.max(1, chars.length), m = 50 * u;
       const cols = Math.max(1, Math.min(n, Math.round(Math.sqrt((n * (W - 2 * m)) / (H * 0.5)))));
@@ -1125,7 +1189,7 @@ export const STYLES = [
           const x = W * 0.14 + (i % 2) * W * 0.12 + (rng() - 0.5) * 20 * u;
           drawSpaced(ctx, ln, x, y0 + lh * (i + 0.5) + (i * H * 0.02), size * 0.18, 'left');
         });
-        ctx.fillStyle = pal.bg === '#101010' ? '#f2efe8' : '#2a2a28';
+        ctx.fillStyle = isDark(pal.bg) ? '#f2efe8' : '#2a2a28';
         ctx.font = F.grot(24 * u, 700); ctx.textBaseline = 'alphabetic';
         drawSpaced(ctx, 'TABLE SERIES VOL.' + (3 + (c.seed % 9)), W - m, m + 22 * u, 1 * u, 'right');
         if (c.sub) {
@@ -1250,6 +1314,8 @@ export function render(canvas, state, W, styleId = state.styleId, opts = {}) {
   const pinned = (state.colors || {})[id];
   const ci = pinned != null ? pinned % style.pals.length : mix === 0 ? 0 : (seed >>> 5) % style.pals.length;
   const pal = Object.assign({}, style.pals[ci], (state.custom || {})[id] || {});
+  { const cu = (state.custom || {})[id]; if (cu && cu.bg && pal.ink && !cu.ink) { pal.ink = isDark(cu.bg) ? '#f2f2ee' : '#0b0b0b'; pal.inv = isDark(cu.bg); } }
+  KEEP_ORIG = !!state.origColor;
   const fontId = (state.fonts || {})[id] || state.globalFont || style.font;
   const tr = Object.assign({ dx: 0, dy: 0, k: 1, r: 0 }, (state.tr || {})[id] || {});
   const u = W / 1080;
@@ -1262,7 +1328,7 @@ export function render(canvas, state, W, styleId = state.styleId, opts = {}) {
   if (tr.dx || tr.dy || tr.k !== 1 || tr.r) layerM = layerM.translate(W / 2 + tr.dx * W, H / 2 + tr.dy * H).rotate((tr.r * 180) / Math.PI).scale(tr.k).translate(-W / 2, -H / 2);
   const hits = opts.hits ? [] : null;
   const txo = {
-    fx: (FMAP[fontId] || {}).fx || null, rng: mulberry32((hash(fontId) + seed) >>> 0),
+    spec: specFor(fontId), rng: mulberry32((hash(fontId) + seed) >>> 0),
     words, hasWords: Object.keys(words).length > 0, keys, hits, main: ctx, layerM,
   };
   const c = {
@@ -1405,4 +1471,32 @@ export async function fileToCanvas(file, maxSide = 1800) {
   c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
   if (src.close) src.close();
   return c;
+}
+
+
+/* убирает чёрные поля по краям (скриншоты сторис и т. п.) */
+export function trimBars(src, thr = 14) {
+  const w = src.width, h = src.height, x = src.getContext('2d');
+  const d = x.getImageData(0, 0, w, h).data;
+  const dark = (i) => d[i] < thr && d[i + 1] < thr && d[i + 2] < thr;
+  const rowDark = (yy) => { let n = 0; for (let xx = 0; xx < w; xx += 3) if (dark((yy * w + xx) * 4)) n++; return n / Math.ceil(w / 3) > 0.985; };
+  const colDark = (xx, y0, y1) => { let n = 0, t = 0; for (let yy = y0; yy < y1; yy += 3) { t++; if (dark((yy * w + xx) * 4)) n++; } return n / t > 0.985; };
+  let t = 0, b = h - 1; while (t < h - 2 && rowDark(t)) t++; while (b > t + 1 && rowDark(b)) b--;
+  let l = 0, r = w - 1; while (l < w - 2 && colDark(l, t, b + 1)) l++; while (r > l + 1 && colDark(r, t, b + 1)) r--;
+  const cw = r - l + 1, ch = b - t + 1;
+  if (cw < w * 0.2 || ch < h * 0.2 || (cw > w * 0.97 && ch > h * 0.97)) return src;
+  const out = mk(cw, ch); out.getContext('2d').drawImage(src, l, t, cw, ch, 0, 0, cw, ch);
+  return out;
+}
+
+/* превью шрифта для списка: рисует трассированные глифы / искажённый текст */
+export async function drawFontSample(canvas, fontId, text, color) {
+  await loadGlyphs(fontId);
+  const x = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
+  x.clearRect(0, 0, W, H); x.fillStyle = color; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  x.font = fontCss(fontId, H * 0.66);
+  const o = { spec: specFor(fontId), rng: mulberry32(11), words: {}, hasWords: false, keys: new Set(), hits: null, main: x, layerM: new DOMMatrix() };
+  const un = installPaint(x, 'fill', 2, o);
+  x.fillText(text, 4, H * 0.8);
+  un();
 }

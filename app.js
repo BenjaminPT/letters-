@@ -1,6 +1,6 @@
 import {
   STYLES, RATIOS, FONTS, LOOKS, RANDOM_PAIRS, render, ensureFonts, hasCyrillic,
-  createPlaceholder, fileToCanvas, applyLook, makeBackground,
+  createPlaceholder, fileToCanvas, applyLook, makeBackground, trimBars, drawFontSample,
 } from './render.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -11,7 +11,7 @@ const state = {
   photoOrig: null, photo: null, isSample: true,
   noPhoto: false, bgColor: '#ff3b4a', bgKind: 'solid', look: 'orig',
   text: '', sub: '', ratio: '4:5', seed: 0,
-  variants: {}, colors: {}, pos: {}, fonts: {}, modes: {}, strokeW: {}, tr: {}, custom: {}, words: {}, globalFont: '', selWord: null,
+  variants: {}, colors: {}, pos: {}, fonts: {}, modes: {}, strokeW: {}, tr: {}, custom: {}, words: {}, globalFont: '', selWord: null, origColor: false, trim: true,
   styleId: STYLES[0].id,
 };
 
@@ -60,6 +60,8 @@ function loadPrefs() {
     if (typeof p.bgColor === 'string' && /^#[0-9a-f]{6}$/i.test(p.bgColor)) state.bgColor = p.bgColor;
     if (['solid', 'paper', 'gradient', 'blobs'].includes(p.bgKind)) state.bgKind = p.bgKind;
     state.noPhoto = !!p.noPhoto;
+    state.origColor = !!p.origColor;
+    if (p.trim === false) state.trim = false;
     if (typeof p.globalFont === 'string' && FONTS.some((f) => f.id === p.globalFont)) state.globalFont = p.globalFont;
   } catch (e) { /* приватный режим */ }
 }
@@ -67,7 +69,7 @@ function savePrefs() {
   try {
     localStorage.setItem('letters-prefs', JSON.stringify({
       text: state.text, sub: state.sub, ratio: state.ratio, look: state.look,
-      noPhoto: state.noPhoto, bgColor: state.bgColor, bgKind: state.bgKind, globalFont: state.globalFont,
+      noPhoto: state.noPhoto, bgColor: state.bgColor, bgKind: state.bgKind, globalFont: state.globalFont, origColor: state.origColor, trim: state.trim,
     }));
   } catch (e) { /* ignore */ }
 }
@@ -140,7 +142,7 @@ async function rebuildPhoto({ animate = true } = {}) {
   document.body.setAttribute('aria-busy', 'true');
   await new Promise((r) => setTimeout(r, 0));
   if (state.noPhoto) state.photo = makeBackground(state.bgKind, state.bgColor);
-  else state.photo = applyLook(state.photoOrig, state.look);
+  else state.photo = applyLook(state.trim && !state.isSample ? trimBars(state.photoOrig) : state.photoOrig, state.look);
   if (my !== rebuildToken) return;
   document.body.removeAttribute('aria-busy');
   paintSlot();
@@ -187,7 +189,11 @@ function syncBgUi() {
   $$('input[name="bgkind"]').forEach((r) => { r.checked = r.value === state.bgKind; });
   $$('input[name="look"]').forEach((r) => { r.checked = r.value === state.look; });
   $('#look-group').hidden = state.noPhoto;
+  $('#origcolor').checked = state.origColor;
+  $('#trimbars').checked = state.trim;
 }
+$('#origcolor').addEventListener('change', (e) => { state.origColor = e.target.checked; savePrefs(); renderGrid({ animate: false }); if (!$('#editor').hidden) renderEditor(); });
+$('#trimbars').addEventListener('change', (e) => { state.trim = e.target.checked; savePrefs(); rebuildPhoto({ animate: false }); });
 $('#nophoto').addEventListener('change', (e) => { state.noPhoto = e.target.checked; syncBgUi(); savePrefs(); rebuildPhoto(); });
 $('#bgcolor').addEventListener('input', (e) => {
   state.bgColor = e.target.value; savePrefs();
@@ -287,16 +293,21 @@ function renderEditor() {
   s.pals.forEach((p, i) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'swatch';
-    b.style.background = `linear-gradient(135deg, ${p.bg || p.ink || '#222'} 50%, ${p.fg} 50%)`;
+    b.style.background = p.bg || p.ink ? `linear-gradient(135deg, ${p.bg || p.ink} 50%, ${p.fg} 50%)` : `linear-gradient(135deg, #3a3631 50%, ${p.fg} 50%)`;
     b.setAttribute('aria-label', `Цветовая схема ${i + 1}`);
     b.setAttribute('aria-pressed', String(i === res.palIndex && !state.custom[id]));
-    b.addEventListener('click', () => { state.colors[id] = i; delete state.custom[id]; renderEditor(); });
+    b.addEventListener('click', () => { state.colors[id] = i; delete state.custom[id]; renderEditor(); renderGrid({ animate: false }); });
     box.append(b);
   });
-  $('#ed-fg').value = res.pal.fg && res.pal.fg.startsWith('#') && res.pal.fg.length === 7 ? res.pal.fg : '#ffffff';
-  const hasBg = s.pals.some((p) => p.bg) || s.flatOk;
-  $('#ctl-bg').hidden = !hasBg;
-  $('#ed-bg').value = res.pal.bg && res.pal.bg.length === 7 ? res.pal.bg : '#000000';
+  const isHex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+  const cu = state.custom[id] || {};
+  $('#ed-fg').value = isHex(res.pal.fg) ? res.pal.fg : '#ffffff';
+  const flatNow = !!res.pal.flat;
+  $('#ctl-bgmode').hidden = !s.flatOk;
+  $$('#ed-bgmode button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.bgmode === 'flat') === flatNow)));
+  $('#ctl-bg').hidden = !(s.flatOk ? flatNow : !!res.pal.bg);
+  $('#ed-bg').value = isHex(res.pal.bg) ? res.pal.bg : isHex(cu.bg) ? cu.bg : '#f2ea4e';
+  $$('#ed-orig button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.orig === '1') === !!state.origColor)));
 
   /* положение */
   const posCtl = $('#ctl-pos'), seg = $('#ed-pos'); seg.innerHTML = '';
@@ -323,12 +334,18 @@ function renderFontPicker(s, res) {
   const cur = state.fonts[s.id] || 'auto';
   const defFont = FONTS.find((f) => f.id === s.font);
   box.innerHTML = '';
-  const mk = (id, label, kind, fam, w, fb) => {
+  const mk = (id, label, kind, f) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'font-btn'; b.dataset.font = id;
     b.setAttribute('aria-pressed', String(cur === id));
-    const sample = document.createElement('span'); sample.className = 'font-sample'; sample.textContent = 'Аа Aa';
-    if (fam) { sample.style.fontFamily = `"${fam}",${fb}`; sample.style.fontWeight = String(w); }
+    const sample = document.createElement('span'); sample.className = 'font-sample';
+    if (f && f.glyphs) {
+      const cv = document.createElement('canvas'); cv.width = 300; cv.height = 68; sample.append(cv);
+      drawFontSample(cv, f.id, 'Aa Бв 12', getComputedStyle(document.body).color);
+    } else {
+      sample.textContent = 'Аа Aa';
+      if (f) { sample.style.fontFamily = `"${f.fam}",${f.fb}`; sample.style.fontWeight = String(f.w); }
+    }
     const name = document.createElement('span'); name.className = 'font-name'; name.textContent = label;
     const k = document.createElement('small'); k.textContent = kind;
     b.append(sample, name, k);
@@ -339,8 +356,8 @@ function renderFontPicker(s, res) {
     });
     return b;
   };
-  box.append(mk('auto', 'Авто', defFont ? defFont.label : '', defFont && defFont.fam, defFont && defFont.w, defFont && defFont.fb));
-  FONTS.forEach((f) => { const b = mk(f.id, f.label, f.kind, f.fam, f.w, f.fb); if (f.fx) b.querySelector('.font-sample').style.webkitTextStroke = Math.max(1, f.fx.grow * 28) + 'px currentColor'; box.append(b); });
+  box.append(mk('auto', 'Авто', defFont ? defFont.label : '', defFont));
+  FONTS.forEach((f) => { const b = mk(f.id, f.label, f.kind, f); if (f.fx && !f.glyphs) b.querySelector('.font-sample').style.webkitTextStroke = Math.max(1, f.fx.grow * 28) + 'px currentColor'; box.append(b); });
   markCyrillic();
 }
 function markCyrillic() {
@@ -379,6 +396,15 @@ $('#ed-fg').addEventListener('input', (e) => setCustom({ fg: e.target.value }));
 $('#ed-bg').addEventListener('input', (e) => setCustom({ bg: e.target.value }));
 $('#ed-fg').addEventListener('change', () => { renderEditor(); renderGrid(); });
 $('#ed-bg').addEventListener('change', () => { renderEditor(); renderGrid(); });
+$$('#ed-orig button').forEach((b) => b.addEventListener('click', () => {
+  state.origColor = b.dataset.orig === '1'; $('#origcolor').checked = state.origColor; savePrefs();
+  renderEditor(); renderGrid({ animate: false });
+}));
+$$('#ed-bgmode button').forEach((b) => b.addEventListener('click', () => {
+  const id = state.styleId, cur = Object.assign({}, state.custom[id] || {});
+  if (b.dataset.bgmode === 'flat') { cur.flat = true; cur.bg = /^#[0-9a-f]{6}$/i.test(cur.bg || '') ? cur.bg : $('#ed-bg').value; } else cur.flat = false;
+  state.custom[id] = cur; renderEditor(); renderGrid({ animate: false });
+}));
 $('#ed-random').addEventListener('click', () => {
   const p = RANDOM_PAIRS[Math.floor(Math.random() * RANDOM_PAIRS.length)];
   const s = curStyle();
@@ -800,6 +826,7 @@ loadPrefs();
 textEl.value = state.text; subEl.value = state.sub; edText.value = state.text;
 $$('input[name="ratio"]').forEach((r) => { r.checked = r.value === state.ratio; });
 state.photoOrig = createPlaceholder();
+if (window.matchMedia('(min-width: 900px)').matches) $('#more').open = true;
 syncBgUi();
 buildGrid();
 rebuildPhoto();

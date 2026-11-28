@@ -1,5 +1,5 @@
 /* letters- — сервис-воркер: оболочка работает офлайн, шрифты и Motion кэшируются при первом заходе. */
-const VERSION = 'letters-v3';
+const VERSION = 'letters-v5';
 const SHELL = [
   './',
   'index.html',
@@ -12,6 +12,11 @@ const SHELL = [
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
   'icons/apple-touch-icon.png',
+  'glyphs/botch.json',
+  'glyphs/blobs.json',
+  'glyphs/tallcut.json',
+  'glyphs/wonky.json',
+  'glyphs/laferme.json',
 ];
 
 self.addEventListener('install', (e) => {

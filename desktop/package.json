@@ -1,0 +1,29 @@
+{
+  "name": "letters",
+  "productName": "letters-",
+  "version": "1.0.0",
+  "description": "Текст на фото: варианты оформления в стиле современных постеров",
+  "author": "BenjaminPT",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "prepare-web": "node prepare-web.js",
+    "start": "npm run prepare-web && electron .",
+    "dist": "npm run prepare-web && electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "io.github.benjaminpt.letters",
+    "productName": "letters-",
+    "files": ["main.js", "web/**/*"],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "publish": [{ "provider": "github", "owner": "BenjaminPT", "repo": "letters-", "releaseType": "release" }],
+    "mac": { "category": "public.app-category.graphics-design", "target": [{ "target": "dmg", "arch": ["x64", "arm64"] }], "icon": "build/icon.png" },
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icon.png" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true },
+    "artifactName": "letters-${version}-${os}-${arch}.${ext}"
+  }
+}
