@@ -44,6 +44,12 @@ export const FONTS = [
   { id: 'dirt', label: 'Rubik Dirt', fam: 'Rubik Dirt', w: 400, gf: 'Rubik+Dirt', kind: 'Грязь', fb: FB.blob },
   { id: 'glitch', label: 'Rubik Glitch', fam: 'Rubik Glitch', w: 400, gf: 'Rubik+Glitch', kind: 'Глитч', fb: FB.blob },
   { id: 'climate', label: 'Climate Crisis', fam: 'Climate Crisis', w: 400, gf: 'Climate+Crisis', kind: 'Тающий', fb: FB.blob },
+  /* авторские «шрифты»: жирная основа + искажение каждой буквы (кириллица работает) */
+  { id: 'botch', label: 'Botch', fam: 'Rubik', w: 900, gf: 'Rubik:wght@900', kind: 'Авторский · чернила', fb: FB.blob, fx: { rot: 0.06, sx: 0.07, sy: 0.08, skew: 0.05, dy: 0.03, dx: 0.0, grow: 0.05, gap: 0.01 } },
+  { id: 'amoeba', label: 'Amoeba', fam: 'Rubik', w: 900, gf: 'Rubik:wght@900', kind: 'Авторский · амёбы', fb: FB.blob, fx: { rot: 0.14, sx: 0.2, sy: 0.18, skew: 0.1, dy: 0.05, dx: 0.02, grow: 0.115, gap: 0.0 } },
+  { id: 'cutstone', label: 'Cut Stone', fam: 'Oswald', w: 700, gf: 'Oswald:wght@700', kind: 'Авторский · вырезка', fb: FB.cond, fx: { rot: 0.08, sx: 0.08, sy: 0.16, skew: 0.2, dy: 0.03, dx: 0.0, grow: 0.025, gap: 0.02 } },
+  { id: 'wonky', label: 'Wonky Cut', fam: 'Rubik', w: 900, gf: 'Rubik:wght@900', kind: 'Авторский · кубики', fb: FB.blob, fx: { rot: 0.2, sx: 0.1, sy: 0.12, skew: 0.26, dy: 0.07, dx: 0.03, grow: 0.075, gap: 0.04 } },
+  { id: 'scrawl', label: 'Scrawl', fam: 'Neucha', w: 400, gf: 'Neucha', kind: 'Авторский · маркер', fb: FB.hand, fx: { rot: 0.1, sx: 0.1, sy: 0.18, skew: 0.1, dy: 0.08, dx: 0.0, grow: 0.035, gap: 0.03 } },
   { id: 'bagel', label: 'Bagel Fat One', fam: 'Bagel Fat One', w: 400, gf: 'Bagel+Fat+One', kind: 'Пухлый', fb: FB.blob },
 ];
 const FMAP = Object.fromEntries(FONTS.map((f) => [f.id, f]));
@@ -227,21 +233,122 @@ function drawSpaced(ctx, text, x, y, sp, align = 'left') {
 function posFrac(c, def, map = { top: 0.2, mid: 0.5, bot: 0.8 }) { return c.pos && map[c.pos] != null ? map[c.pos] : def; }
 const oneLine = (t) => t.replace(/\s*\n\s*/g, ' ');
 
-/* контур текста: подменяем fillText на strokeText / «заливка + обводка» */
-function installPaint(ctx, mode, lw) {
-  if (mode === 'fill') return () => {};
-  const base = Object.getPrototypeOf(ctx).fillText;
-  ctx.fillText = function (t, x, y) {
+/* текст: контур, «авторские» шрифты, отдельные слова.
+   Подменяем fillText на контекстах, которые рисуют текст. o = c.txo (см. render). */
+const wordKey = (w) => w.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+const fontPx = (ctx) => parseFloat((/([\d.]+)px/.exec(ctx.font) || [0, 40])[1]);
+
+function installPaint(ctx, mode, lw, o) {
+  const hasWords = !!(o && o.hasWords), fx = o && o.fx, rec = !!(o && o.hits);
+  if (mode === 'fill' && !hasWords && !fx && !rec) return () => {};
+  const proto = Object.getPrototypeOf(ctx);
+  const base = proto.fillText, baseStroke = proto.strokeText;
+
+  const paint = (t, x, y) => {
+    if (mode === 'fill') { base.call(ctx, t, x, y); return; }
     const fs = ctx.fillStyle;
     ctx.save(); ctx.lineJoin = 'round'; ctx.miterLimit = 2;
     if (mode === 'both') {
-      ctx.strokeStyle = contrastOf(fs); ctx.lineWidth = lw * 2; ctx.strokeText(t, x, y);
+      ctx.strokeStyle = contrastOf(fs); ctx.lineWidth = lw * 2; baseStroke.call(ctx, t, x, y);
       ctx.restore(); base.call(ctx, t, x, y);
     } else {
-      ctx.strokeStyle = fs; ctx.lineWidth = lw; ctx.strokeText(t, x, y);
+      ctx.strokeStyle = fs; ctx.lineWidth = lw; baseStroke.call(ctx, t, x, y);
       ctx.restore();
     }
   };
+
+  const startX = (x, w, al) => (al === 'center' ? x - w / 2 : al === 'right' || al === 'end' ? x - w : x);
+
+  /* авторский шрифт: каждая буква со своим наклоном, масштабом и «утолщением» */
+  const fxPaint = (t, x, y) => {
+    if (!fx) { paint(t, x, y); return; }
+    const s = fontPx(ctx), al = ctx.textAlign, rn = o.rng;
+    const chars = [...t];
+    const pad = (fx.grow + fx.gap) * s;
+    const ws = chars.map((ch) => ctx.measureText(ch).width + pad);
+    const total = ws.reduce((a, b2) => a + b2, 0) - pad;
+    const natural = ctx.measureText(t).width;
+    const k = total > natural ? natural / total : 1;          // втискиваем в ширину, рассчитанную раскладкой
+    const off = ctx.textBaseline === 'middle' ? 0 : s * 0.32;
+    ctx.save();
+    ctx.translate(startX(x, natural, al), 0); ctx.scale(k, 1);
+    ctx.textAlign = 'left';
+    let cx = 0;
+    chars.forEach((ch, i) => {
+      const w0 = ws[i] - pad;
+      if (ch.trim() === '') { cx += ws[i]; return; }
+      const j = () => (rn() - 0.5) * 2;
+      const rot = j() * fx.rot, sx = 1 + j() * fx.sx, sy = 1 + j() * fx.sy, sk = j() * fx.skew;
+      const dx = j() * fx.dx * s, dy = j() * fx.dy * s;
+      ctx.save();
+      ctx.translate(cx + w0 / 2 + dx, y - off + dy);
+      ctx.rotate(rot); ctx.transform(sx, 0, sk, sy, 0, 0);
+      if (fx.grow && mode === 'fill') {
+        ctx.save(); ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = fx.grow * s; ctx.lineJoin = 'round';
+        baseStroke.call(ctx, ch, -w0 / 2, off); ctx.restore();
+      }
+      paint(ch, -w0 / 2, off);
+      ctx.restore();
+      cx += ws[i];
+    });
+    ctx.restore();
+    ctx.textAlign = al;
+  };
+
+  const record = (key, text, left, w, y, s) => {
+    const bl = ctx.textBaseline;
+    const top = bl === 'middle' ? y - s * 0.55 : bl === 'top' ? y : y - s * 0.85;
+    let m = ctx.getTransform();
+    if (ctx !== o.main) m = o.layerM.multiply(m);
+    const pts = [[left, top], [left + w, top], [left, top + s * 1.1], [left + w, top + s * 1.1]].map(([px, py]) => m.transformPoint(new DOMPoint(px, py)));
+    o.hits.push({ key, text, x0: Math.min(...pts.map((q) => q.x)), x1: Math.max(...pts.map((q) => q.x)), y0: Math.min(...pts.map((q) => q.y)), y1: Math.max(...pts.map((q) => q.y)) });
+  };
+
+  const wordPaint = (t, x, y) => {
+    if (typeof t !== 'string' || (!hasWords && !rec)) { fxPaint(t, x, y); return; }
+    const parts = t.split(/(\s+)/);
+    const keys = parts.map((p) => (p.trim() ? wordKey(p) : ''));
+    const touched = keys.some((k) => k && o.keys.has(k));
+    if (!touched) { fxPaint(t, x, y); return; }
+    const al = ctx.textAlign, s = fontPx(ctx), font0 = ctx.font, fill0 = ctx.fillStyle;
+    const ov = parts.map((p, i) => (keys[i] && o.words[keys[i]]) || null);
+    const anyOv = ov.some(Boolean);
+    /* ширины сегментов с учётом своих шрифтов и размеров */
+    const seg = parts.map((p, i) => {
+      const w = ov[i];
+      const size = s * (w && w.k ? w.k : 1);
+      const font = w && w.font ? fontCss(w.font, size) : font0.replace(/([\d.]+)px/, size + 'px');
+      ctx.font = font;
+      return { p, font, size, w: ctx.measureText(p).width, w0: w };
+    });
+    ctx.font = font0;
+    const total = seg.reduce((a, g) => a + g.w, 0);
+    let cx = anyOv ? startX(x, total, al) : startX(x, ctx.measureText(t).width, al);
+    if (!anyOv) {
+      /* только запись рамок слов, рисуем строку как есть */
+      let acc = 0;
+      parts.forEach((p, i) => {
+        const wd = ctx.measureText(p).width;
+        if (keys[i] && o.keys.has(keys[i]) && rec) record(keys[i], p, cx + acc, wd, y, s);
+        acc += wd;
+      });
+      fxPaint(t, x, y); return;
+    }
+    ctx.textAlign = 'left';
+    seg.forEach((g, i) => {
+      if (g.p.trim() === '') { cx += g.w; return; }
+      ctx.font = g.font;
+      if (g.w0 && g.w0.color) ctx.fillStyle = g.w0.color;
+      const yy = y + (g.w0 && g.w0.dy ? g.w0.dy * s : 0);
+      if (rec && keys[i] && o.keys.has(keys[i])) record(keys[i], g.p, cx, g.w, yy, g.size);
+      fxPaint(g.p, cx, yy);
+      ctx.fillStyle = fill0;
+      cx += g.w;
+    });
+    ctx.font = font0; ctx.textAlign = al; ctx.fillStyle = fill0;
+  };
+
+  ctx.fillText = function (t, x, y) { wordPaint(t, x, y); };
   return () => { delete ctx.fillText; };
 }
 
@@ -780,7 +887,7 @@ export const STYLES = [
       const lh = L.size * 1.05, th = L.lines.length * lh;
       const y0 = clamp(posFrac(c, 0.5) * H - th / 2, m, H - m - th);
       const ink = inkCanvas(W, H, (x) => {
-        const un = installPaint(x, c.mode, c.lw);
+        const un = installPaint(x, c.mode, c.lw, c.txo);
         x.fillStyle = '#000'; x.font = c.fm(L.size); x.textAlign = 'center'; x.textBaseline = 'middle';
         L.lines.forEach((ln, i) => x.fillText(ln, W / 2, y0 + lh * (i + 0.5)));
         un();
@@ -818,7 +925,7 @@ export const STYLES = [
       const cy = posFrac(c, 0.48, { top: 0.28, mid: 0.48, bot: 0.72 }) * H;
       const drops = Array.from({ length: 5 }, (_, i) => ({ x: W / 2 - tw / 2 + tw * (0.12 + 0.76 * (i + rng() * 0.6) / 5), len: (40 + rng() * 120) * u, w: (14 + rng() * 14) * u }));
       const ink = inkCanvas(W, H, (x) => {
-        const un = installPaint(x, c.mode, c.lw);
+        const un = installPaint(x, c.mode, c.lw, c.txo);
         x.save(); x.translate(W / 2, cy); x.scale(1, sy);
         x.fillStyle = '#000'; x.font = c.fm(size); x.textAlign = 'center'; x.textBaseline = 'middle';
         x.fillText(text, 0, 0); x.restore(); un();
@@ -859,7 +966,7 @@ export const STYLES = [
       const size = fitSize(ctx, (s) => c.fm(s), text, W - 2 * m, 420 * u, 40 * u);
       const rowH = (H - 2 * m) / reps, sy = clamp(rowH / (size * 0.8), 1, 2.4);
       const raw = mk(W, H), rx = raw.getContext('2d');
-      const un = installPaint(rx, c.mode, c.lw);
+      const un = installPaint(rx, c.mode, c.lw, c.txo);
       rx.fillStyle = '#000'; rx.font = c.fm(size); rx.textAlign = 'center'; rx.textBaseline = 'middle';
       for (let i = 0; i < reps; i++) { rx.save(); rx.translate(W / 2, m + rowH * (i + 0.5)); rx.scale(1, sy); rx.fillText(text, 0, 0); rx.restore(); }
       un();
@@ -1068,7 +1175,7 @@ export const STYLES = [
       const size = fitSize(ctx, (s) => c.fm(s), text, W - 2 * m, 260 * u, 40 * u);
       const cyT = H * 0.52;
       const ink = inkCanvas(W, H, (x) => {
-        const un = installPaint(x, c.mode, c.lw);
+        const un = installPaint(x, c.mode, c.lw, c.txo);
         x.fillStyle = '#000'; x.font = c.fm(size); x.textAlign = 'center'; x.textBaseline = 'middle';
         x.fillText(text, W / 2, cyT); un();
       }, { blur: Math.max(3, size / 20), thr: 0.4, color: pal.fg });
@@ -1130,7 +1237,7 @@ export const STYLES = [
 ];
 
 /* ---------- публичный рендер ---------- */
-export function render(canvas, state, W, styleId = state.styleId) {
+export function render(canvas, state, W, styleId = state.styleId, opts = {}) {
   const style = STYLES.find((s) => s.id === styleId);
   const [rw, rh] = RATIOS[state.ratio] || RATIOS['4:5'];
   const H = Math.round((W * rh) / rw);
@@ -1143,13 +1250,23 @@ export function render(canvas, state, W, styleId = state.styleId) {
   const pinned = (state.colors || {})[id];
   const ci = pinned != null ? pinned % style.pals.length : mix === 0 ? 0 : (seed >>> 5) % style.pals.length;
   const pal = Object.assign({}, style.pals[ci], (state.custom || {})[id] || {});
-  const fontId = (state.fonts || {})[id] || style.font;
+  const fontId = (state.fonts || {})[id] || state.globalFont || style.font;
   const tr = Object.assign({ dx: 0, dy: 0, k: 1, r: 0 }, (state.tr || {})[id] || {});
   const u = W / 1080;
   const mode = (state.modes || {})[id] || 'fill';
   const lw = ((state.strokeW || {})[id] || 4) * u;
+  const words = (state.words || {})[id] || {};
+  const rawText = (state.text || '') + ' ' + (state.sub || '');
+  const keys = new Set(rawText.split(/\s+/).map(wordKey).filter(Boolean));
+  let layerM = new DOMMatrix();
+  if (tr.dx || tr.dy || tr.k !== 1 || tr.r) layerM = layerM.translate(W / 2 + tr.dx * W, H / 2 + tr.dy * H).rotate((tr.r * 180) / Math.PI).scale(tr.k).translate(-W / 2, -H / 2);
+  const hits = opts.hits ? [] : null;
+  const txo = {
+    fx: (FMAP[fontId] || {}).fx || null, rng: mulberry32((hash(fontId) + seed) >>> 0),
+    words, hasWords: Object.keys(words).length > 0, keys, hits, main: ctx, layerM,
+  };
   const c = {
-    ctx, W, H, u, photo: state.photo,
+    ctx, W, H, u, photo: state.photo, txo,
     text: (state.text || '').trim() || 'Letters',
     sub: (state.sub || '').trim(),
     pal, palIndex: ci, rng,
@@ -1163,7 +1280,7 @@ export function render(canvas, state, W, styleId = state.styleId) {
         ctx.rotate(tr.r); ctx.scale(tr.k, tr.k);
         ctx.translate(-W / 2, -H / 2);
       }
-      const un = installPaint(ctx, mode, lw);
+      const un = installPaint(ctx, mode, lw, c.txo);
       try { fn(); } finally { un(); ctx.restore(); }
     },
   };
@@ -1171,7 +1288,7 @@ export function render(canvas, state, W, styleId = state.styleId) {
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
   style.draw(c);
   ctx.restore();
-  return { palIndex: ci, pals: style.pals, pal, fontId };
+  return { palIndex: ci, pals: style.pals, pal, fontId, hits: hits || [] };
 }
 
 /* ---------- стили фото ---------- */

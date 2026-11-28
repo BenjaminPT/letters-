@@ -78,6 +78,11 @@
         </div>
       </fieldset>
 
+      <div class="field">
+        <label for="global-font">Шрифт для всех стилей</label>
+        <select id="global-font"><option value="">Авто — свой у каждого стиля</option></select>
+      </div>
+
       <div class="switch-row">
         <label class="switch"><input type="checkbox" id="nophoto"><span class="track" aria-hidden="true"></span><span>Без фото — цветной фон</span></label>
       </div>
@@ -149,6 +154,7 @@
 
           <div id="ed-tabs" class="tabs" role="tablist" aria-label="Настройки">
             <button type="button" role="tab" id="tab-font" data-tab="font" aria-selected="true" aria-controls="panel-font">Шрифт</button>
+            <button type="button" role="tab" id="tab-words" data-tab="words" aria-selected="false" tabindex="-1" aria-controls="panel-words">Слова</button>
             <button type="button" role="tab" id="tab-color" data-tab="color" aria-selected="false" tabindex="-1" aria-controls="panel-color">Цвет</button>
             <button type="button" role="tab" id="tab-pos" data-tab="pos" aria-selected="false" tabindex="-1" aria-controls="panel-pos">Позиция</button>
             <button type="button" role="tab" id="tab-export" data-tab="export" aria-selected="false" tabindex="-1" aria-controls="panel-export">Экспорт</button>
@@ -171,6 +177,34 @@
               <span class="ctl-label" id="lbl-font">Шрифт</span>
               <div class="fonts" id="ed-fonts" role="group" aria-labelledby="lbl-font"></div>
             </div>
+          </div>
+
+          <div class="tabpanel" id="panel-words" data-panel="words" role="tabpanel" aria-labelledby="tab-words" hidden>
+            <p class="hint" id="w-hint">Нажмите на слово прямо на постере или выберите его ниже — и поменяйте у него шрифт, цвет, размер. Одинаковые слова меняются вместе. В стилях, где буквы рисуются по одной (круг, кубики), слова не разделяются.</p>
+            <div class="chips" id="w-chips" role="group" aria-label="Слова текста"></div>
+            <div id="w-edit" hidden>
+              <div class="ctl">
+                <label class="ctl-label" for="w-font">Шрифт слова</label>
+                <select id="w-font"></select>
+              </div>
+              <div class="color-row">
+                <label for="w-color">Цвет слова</label>
+                <input type="color" id="w-color" value="#ffffff">
+                <button type="button" id="w-color-off" class="btn small ghost">Как у текста</button>
+              </div>
+              <div class="ctl">
+                <label class="ctl-label" for="w-size">Размер слова <output id="w-size-out" for="w-size">100%</output></label>
+                <input type="range" id="w-size" min="40" max="220" step="5" value="100">
+              </div>
+              <div class="ctl">
+                <label class="ctl-label" for="w-dy">Сдвиг по вертикали <output id="w-dy-out" for="w-dy">0</output></label>
+                <input type="range" id="w-dy" min="-50" max="50" step="1" value="0">
+              </div>
+              <div class="row-btns">
+                <button type="button" id="w-reset" class="btn ghost">Сбросить слово</button>
+              </div>
+            </div>
+            <div class="row-btns"><button type="button" id="w-reset-all" class="btn ghost">Сбросить все слова</button></div>
           </div>
 
           <div class="tabpanel" id="panel-color" data-panel="color" role="tabpanel" aria-labelledby="tab-color" hidden>

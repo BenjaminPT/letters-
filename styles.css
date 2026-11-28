@@ -354,3 +354,11 @@ body[aria-busy="true"] .compose { opacity: .7; }
   .ed-body { grid-template-columns: minmax(0, 1fr) 380px; }
   .ed-controls { max-height: calc(100dvh - 190px); overflow-y: auto; padding-right: 4px; }
 }
+
+/* v3: слова */
+.chip-btn { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--bg); color: var(--text); font: 700 15px/1 var(--font-ui); cursor: pointer; touch-action: manipulation; }
+.chip-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.chip-btn.edited:not([aria-pressed="true"]) { border-style: dashed; border-color: var(--accent-ink, currentColor); }
+#w-chips { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s3) 0; }
+#global-font { margin-top: var(--s1); }
+.tabs [role="tab"] { padding-inline: 10px; }
