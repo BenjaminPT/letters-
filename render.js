@@ -1,5 +1,6 @@
 /* letters- — движок отрисовки текста на фото (canvas).
-   Каждый стиль — функция draw(c), которая рисует поверх фото. */
+   Каждый стиль — функция draw(c). Текст рисуется внутри c.layer(), поэтому его можно
+   двигать, масштабировать, поворачивать и превращать в контур. */
 
 export const RATIOS = {
   '3:4': [3, 4],
@@ -8,35 +9,86 @@ export const RATIOS = {
   '9:16': [9, 16],
 };
 
-/* ---------- шрифты ---------- */
-const F = {
-  grot: (s, w = 800) => `${w} ${s}px "Inter Tight","Helvetica Neue",Arial,sans-serif`,
-  wide: (s) => `700 ${s}px "Unbounded","Montserrat","Arial Black",sans-serif`,
-  cond: (s) => `700 ${s}px "Oswald","Impact","Arial Narrow",sans-serif`,
-  serif: (s, it = false) => `${it ? 'italic ' : ''}500 ${s}px "Playfair Display","Times New Roman",serif`,
-  hand: (s, w = 700) => `${w} ${s}px "Caveat","Comic Sans MS",cursive`,
-  neucha: (s) => `400 ${s}px "Neucha","Caveat","Comic Sans MS",cursive`,
-  mono: (s, w = 400) => `${w} ${s}px "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace`,
-  geo: (s, w = 800) => `${w} ${s}px "Montserrat","Helvetica Neue",Arial,sans-serif`,
+/* ---------- реестр шрифтов (Google Fonts, у каждого есть запасная цепочка) ---------- */
+const FB = {
+  sans: '"Helvetica Neue",Arial,sans-serif',
+  blob: '"Rubik","Arial Black",sans-serif',
+  hand: '"Caveat","Comic Sans MS",cursive',
+  serif: '"Playfair Display",Georgia,"Times New Roman",serif',
+  mono: '"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace',
+  cond: '"Oswald",Impact,"Arial Narrow",sans-serif',
 };
 
-const FONT_LOADS = [
-  '700 40px "Inter Tight"', '800 40px "Inter Tight"',
-  '700 40px "Unbounded"', '700 40px "Oswald"',
-  '500 40px "Playfair Display"', 'italic 500 40px "Playfair Display"',
-  '500 40px "Caveat"', '700 40px "Caveat"', '400 40px "Neucha"',
-  '400 40px "IBM Plex Mono"', '500 40px "Montserrat"', '800 40px "Montserrat"',
+export const FONTS = [
+  { id: 'inter', label: 'Inter Tight', fam: 'Inter Tight', w: 800, gf: 'Inter+Tight:wght@500;700;800', kind: 'Гротеск', fb: FB.sans },
+  { id: 'montserrat', label: 'Montserrat', fam: 'Montserrat', w: 800, gf: 'Montserrat:wght@500;700;800', kind: 'Гротеск', fb: FB.sans },
+  { id: 'unbounded', label: 'Unbounded', fam: 'Unbounded', w: 700, gf: 'Unbounded:wght@700', kind: 'Широкий', fb: FB.sans },
+  { id: 'rubik', label: 'Rubik Black', fam: 'Rubik', w: 900, gf: 'Rubik:wght@900', kind: 'Жирный', fb: FB.sans },
+  { id: 'oswald', label: 'Oswald', fam: 'Oswald', w: 700, gf: 'Oswald:wght@600;700', kind: 'Сжатый', fb: FB.cond },
+  { id: 'bebas', label: 'Bebas Neue', fam: 'Bebas Neue', w: 400, gf: 'Bebas+Neue', kind: 'Сжатый', fb: FB.cond },
+  { id: 'russo', label: 'Russo One', fam: 'Russo One', w: 400, gf: 'Russo+One', kind: 'Жирный', fb: FB.sans },
+  { id: 'playfair', label: 'Playfair', fam: 'Playfair Display', w: 500, gf: 'Playfair+Display:wght@500', kind: 'Дидон', fb: FB.serif },
+  { id: 'cormorant', label: 'Cormorant', fam: 'Cormorant', w: 600, gf: 'Cormorant:wght@600', kind: 'Дидон', fb: FB.serif },
+  { id: 'yeseva', label: 'Yeseva One', fam: 'Yeseva One', w: 400, gf: 'Yeseva+One', kind: 'Дидон', fb: FB.serif },
+  { id: 'plex', label: 'IBM Plex Mono', fam: 'IBM Plex Mono', w: 500, gf: 'IBM+Plex+Mono:wght@400;500', kind: 'Моно', fb: FB.mono },
+  { id: 'caveat', label: 'Caveat', fam: 'Caveat', w: 700, gf: 'Caveat:wght@500;700', kind: 'Рукописный', fb: FB.hand },
+  { id: 'neucha', label: 'Neucha', fam: 'Neucha', w: 400, gf: 'Neucha', kind: 'Маркер', fb: FB.hand },
+  { id: 'amatic', label: 'Amatic SC', fam: 'Amatic SC', w: 700, gf: 'Amatic+SC:wght@700', kind: 'Тонкий маркер', fb: FB.hand },
+  { id: 'marck', label: 'Marck Script', fam: 'Marck Script', w: 400, gf: 'Marck+Script', kind: 'Рукописный', fb: FB.hand },
+  { id: 'pangolin', label: 'Pangolin', fam: 'Pangolin', w: 400, gf: 'Pangolin', kind: 'Рукописный', fb: FB.hand },
+  { id: 'kalam', label: 'Kalam', fam: 'Kalam', w: 700, gf: 'Kalam:wght@700', kind: 'Рукописный', fb: FB.hand },
+  { id: 'badscript', label: 'Bad Script', fam: 'Bad Script', w: 400, gf: 'Bad+Script', kind: 'Рукописный', fb: FB.hand },
+  { id: 'bubbles', label: 'Rubik Bubbles', fam: 'Rubik Bubbles', w: 400, gf: 'Rubik+Bubbles', kind: 'Пузыри', fb: FB.blob },
+  { id: 'puddles', label: 'Rubik Puddles', fam: 'Rubik Puddles', w: 400, gf: 'Rubik+Puddles', kind: 'Лужи', fb: FB.blob },
+  { id: 'wetpaint', label: 'Rubik Wet Paint', fam: 'Rubik Wet Paint', w: 400, gf: 'Rubik+Wet+Paint', kind: 'Капли', fb: FB.blob },
+  { id: 'dirt', label: 'Rubik Dirt', fam: 'Rubik Dirt', w: 400, gf: 'Rubik+Dirt', kind: 'Грязь', fb: FB.blob },
+  { id: 'glitch', label: 'Rubik Glitch', fam: 'Rubik Glitch', w: 400, gf: 'Rubik+Glitch', kind: 'Глитч', fb: FB.blob },
+  { id: 'climate', label: 'Climate Crisis', fam: 'Climate Crisis', w: 400, gf: 'Climate+Crisis', kind: 'Тающий', fb: FB.blob },
+  { id: 'bagel', label: 'Bagel Fat One', fam: 'Bagel Fat One', w: 400, gf: 'Bagel+Fat+One', kind: 'Пухлый', fb: FB.blob },
 ];
+const FMAP = Object.fromEntries(FONTS.map((f) => [f.id, f]));
 
-export async function ensureFonts(text = '') {
+export function fontCss(id, s, w) {
+  const f = FMAP[id] || FMAP.inter;
+  return `${w ?? f.w} ${s}px "${f.fam}",${f.fb}`;
+}
+
+/* вспомогательные шрифты для мелких подписей */
+const F = {
+  grot: (s, w = 800) => `${w} ${s}px "Inter Tight","Helvetica Neue",Arial,sans-serif`,
+  serif: (s, it = false) => `${it ? 'italic ' : ''}500 ${s}px "Playfair Display",Georgia,serif`,
+  hand: (s, w = 700) => `${w} ${s}px "Caveat","Comic Sans MS",cursive`,
+  mono: (s, w = 400) => `${w} ${s}px "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace`,
+};
+
+export async function ensureFonts(text = '', ids = null) {
   if (!document.fonts || !document.fonts.load) return;
   const sample = (text + ' AaЯя0123').slice(0, 200);
-  const all = Promise.all(FONT_LOADS.map((f) => document.fonts.load(f, sample).catch(() => null)));
-  const timeout = new Promise((res) => setTimeout(res, 3000));
-  await Promise.race([all, timeout]);
+  const list = (ids || ['inter', 'montserrat', 'unbounded', 'rubik', 'oswald', 'playfair', 'caveat', 'neucha', 'plex', 'amatic', 'bubbles', 'puddles', 'wetpaint'])
+    .map((id) => FMAP[id]).filter(Boolean)
+    .map((f) => `${f.w} 40px "${f.fam}"`)
+    .concat(['700 40px "Inter Tight"', '500 40px "Playfair Display"', 'italic 500 40px "Playfair Display"', '700 40px "Caveat"', '400 40px "IBM Plex Mono"']);
+  const all = Promise.all([...new Set(list)].map((f) => document.fonts.load(f, sample).catch(() => null)));
+  await Promise.race([all, new Promise((res) => setTimeout(res, 3500))]);
+}
+
+/* поддерживает ли загруженный шрифт кириллицу: true / false / null (ещё не загружен) */
+const cyrCache = {};
+export function hasCyrillic(id) {
+  if (id in cyrCache) return cyrCache[id];
+  const f = FMAP[id]; if (!f) return null;
+  const x = mk(10, 10).getContext('2d');
+  const m = (t, fb) => { x.font = `${f.w} 100px "${f.fam}",${fb}`; return x.measureText(t).width; };
+  const latinSame = Math.abs(m('AaBbWw', 'serif') - m('AaBbWw', 'monospace')) < 0.5;
+  if (!latinSame) return null;
+  const ok = Math.abs(m('Жфыя', 'serif') - m('Жфыя', 'monospace')) < 0.5;
+  cyrCache[id] = ok;
+  return ok;
 }
 
 /* ---------- утилиты ---------- */
+function mk(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
+
 function mulberry32(a) {
   return function () {
     a |= 0; a = (a + 0x6d2b79f5) | 0;
@@ -45,14 +97,29 @@ function mulberry32(a) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-
-function hash(s) {
-  let h = 2166136261;
-  for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
-  return h >>> 0;
-}
-
+function hash(s) { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+function hexToRgb(hex) {
+  let h = String(hex || '#000').replace('#', '');
+  if (h.length === 3) h = h.split('').map((x) => x + x).join('');
+  const n = parseInt(h, 16);
+  if (Number.isNaN(n)) return [0, 0, 0];
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+const rgbToHex = (r, g, b) => '#' + [r, g, b].map((v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+export function mixHex(a, b, t) {
+  const A = hexToRgb(a), B = hexToRgb(b);
+  return rgbToHex(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t);
+}
+function contrastOf(fs) {
+  if (typeof fs !== 'string') return '#000';
+  let rgb;
+  if (fs.startsWith('#')) rgb = hexToRgb(fs);
+  else { const m = fs.match(/[\d.]+/g); rgb = m ? m.slice(0, 3).map(Number) : [0, 0, 0]; }
+  const l = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
+  return l > 150 ? '#111111' : '#ffffff';
+}
 
 function rr(ctx, x, y, w, h, r) {
   r = Math.max(0, Math.min(r, w / 2, h / 2));
@@ -69,11 +136,9 @@ function coverRect(ctx, img, x, y, w, h, fx = 0.5, fy = 0.5, zoom = 1) {
   const iw = img.width, ih = img.height;
   const s = Math.max(w / iw, h / ih) * zoom;
   const sw = w / s, sh = h / s;
-  const sx = (iw - sw) * fx, sy = (ih - sh) * fy;
-  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  ctx.drawImage(img, (iw - sw) * fx, (ih - sh) * fy, sw, sh, x, y, w, h);
 }
 
-/* цветокоррекция области холста (работает везде, в отличие от ctx.filter) */
 function grade(ctx, x, y, w, h, o = {}) {
   const { gray = 0, contrast = 1, bright = 0, tint = null } = o;
   x = Math.max(0, Math.round(x)); y = Math.max(0, Math.round(y));
@@ -93,11 +158,27 @@ function grade(ctx, x, y, w, h, o = {}) {
   ctx.putImageData(id, x, y);
 }
 
+let noiseTile = null;
+function grain(ctx, W, H, alpha = 0.08) {
+  if (!noiseTile) {
+    noiseTile = mk(256, 256);
+    const nx = noiseTile.getContext('2d');
+    const id = nx.createImageData(256, 256);
+    const r = mulberry32(99);
+    for (let i = 0; i < id.data.length; i += 4) { const v = r() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; }
+    nx.putImageData(id, 0, 0);
+  }
+  ctx.save();
+  ctx.globalAlpha = alpha; ctx.globalCompositeOperation = 'overlay';
+  ctx.fillStyle = ctx.createPattern(noiseTile, 'repeat');
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+
 function fitSize(ctx, fontFn, text, maxW, maxS, minS = 6) {
   ctx.font = fontFn(maxS);
   const w = ctx.measureText(text).width;
-  if (w <= maxW) return maxS;
-  return Math.max(minS, (maxS * maxW) / w);
+  return w <= maxW ? maxS : Math.max(minS, (maxS * maxW) / w);
 }
 
 function wrapWords(ctx, font, text, maxW) {
@@ -109,23 +190,16 @@ function wrapWords(ctx, font, text, maxW) {
     let line = words[0];
     for (let i = 1; i < words.length; i++) {
       const t = line + ' ' + words[i];
-      if (ctx.measureText(t).width <= maxW) line = t;
-      else { out.push(line); line = words[i]; }
+      if (ctx.measureText(t).width <= maxW) line = t; else { out.push(line); line = words[i]; }
     }
     out.push(line);
   }
   return out.length ? out : [''];
 }
+function widest(ctx, font, lines) { ctx.font = font; return Math.max(...lines.map((l) => ctx.measureText(l).width)); }
 
-function widest(ctx, font, lines) {
-  ctx.font = font;
-  return Math.max(...lines.map((l) => ctx.measureText(l).width));
-}
-
-/* подбирает размер шрифта и перенос строк так, чтобы блок влез в maxW и maxLines */
 function layoutBlock(ctx, fontFn, text, maxW, maxS, minS, maxLines) {
-  let s = maxS;
-  let lines = [text];
+  let s = maxS, lines = [text];
   for (let i = 0; i < 80; i++) {
     lines = wrapWords(ctx, fontFn(s), text, maxW);
     const w = widest(ctx, fontFn(s), lines);
@@ -150,73 +224,118 @@ function drawSpaced(ctx, text, x, y, sp, align = 'left') {
   return total;
 }
 
-function posFrac(c, def, map = { top: 0.2, mid: 0.5, bot: 0.8 }) {
-  return c.pos && map[c.pos] != null ? map[c.pos] : def;
+function posFrac(c, def, map = { top: 0.2, mid: 0.5, bot: 0.8 }) { return c.pos && map[c.pos] != null ? map[c.pos] : def; }
+const oneLine = (t) => t.replace(/\s*\n\s*/g, ' ');
+
+/* контур текста: подменяем fillText на strokeText / «заливка + обводка» */
+function installPaint(ctx, mode, lw) {
+  if (mode === 'fill') return () => {};
+  const base = Object.getPrototypeOf(ctx).fillText;
+  ctx.fillText = function (t, x, y) {
+    const fs = ctx.fillStyle;
+    ctx.save(); ctx.lineJoin = 'round'; ctx.miterLimit = 2;
+    if (mode === 'both') {
+      ctx.strokeStyle = contrastOf(fs); ctx.lineWidth = lw * 2; ctx.strokeText(t, x, y);
+      ctx.restore(); base.call(ctx, t, x, y);
+    } else {
+      ctx.strokeStyle = fs; ctx.lineWidth = lw; ctx.strokeText(t, x, y);
+      ctx.restore();
+    }
+  };
+  return () => { delete ctx.fillText; };
 }
 
-const oneLine = (t) => t.replace(/\s*\n\s*/g, ' ');
+/* «чернильное» размытие краёв: размываем маску и режем порогом → пятна и капли */
+function inkCanvas(W, H, draw, { blur = 4, thr = 0.5, color = '#000' } = {}) {
+  let cur = mk(W, H);
+  draw(cur.getContext('2d'));
+  const f = Math.max(2, Math.round(blur));
+  for (let pass = 0; pass < 2; pass++) {
+    const s = mk(W / f, H / f);
+    const sx = s.getContext('2d'); sx.imageSmoothingQuality = 'high'; sx.drawImage(cur, 0, 0, s.width, s.height);
+    const b = mk(W, H);
+    const bx = b.getContext('2d'); bx.imageSmoothingQuality = 'high'; bx.drawImage(s, 0, 0, W, H);
+    cur = b;
+  }
+  const x = cur.getContext('2d', { willReadFrequently: true });
+  const id = x.getImageData(0, 0, W, H), d = id.data;
+  const [r, g, b] = hexToRgb(color);
+  for (let i = 0; i < d.length; i += 4) {
+    const t = clamp((d[i + 3] / 255 - (thr - 0.06)) / 0.12, 0, 1);
+    d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = t * 255;
+  }
+  x.putImageData(id, 0, 0);
+  return cur;
+}
+
+/* волнистое «плавление»: сдвиг полос по синусоиде */
+function warp(src, W, H, ax, ay, fx, fy, ph) {
+  const tmp = mk(W, H), t = tmp.getContext('2d');
+  for (let y = 0; y < H; y += 2) t.drawImage(src, 0, y, W, 2, Math.sin(y * fx + ph) * ax, y, W, 2);
+  const out = mk(W, H), o = out.getContext('2d');
+  for (let x = 0; x < W; x += 2) o.drawImage(tmp, x, 0, 2, H, x, Math.sin(x * fy + ph * 1.3) * ay, 2, H);
+  return out;
+}
+
+function backdrop(c) {
+  const { ctx, W, H, pal, photo } = c;
+  if (pal.flat) { ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); grain(ctx, W, H, 0.1); }
+  else coverRect(ctx, photo, 0, 0, W, H);
+}
 
 /* ---------- стили ---------- */
 export const STYLES = [
-  /* 1. Blue Header — синий заголовок-плашка над фото */
+  /* 1 */
   {
-    id: 'header', name: 'Blue Header', note: 'Крупный заголовок над фото',
+    id: 'header', name: 'Blue Header', note: 'Крупный заголовок над фото', font: 'inter',
     positions: ['top', 'bot'],
-    pals: [
-      { bg: '#f3efe6', fg: '#0b3fd6' },
-      { bg: '#0b3fd6', fg: '#ffffff' },
-      { bg: '#ece3d2', fg: '#e0412b' },
-    ],
+    pals: [{ bg: '#f3efe6', fg: '#0b3fd6' }, { bg: '#0b3fd6', fg: '#ffffff' }, { bg: '#ece3d2', fg: '#e0412b' }],
     draw(c) {
       const { ctx, W, H, u, photo, pal } = c;
       const m = 48 * u;
       const text = c.text.toUpperCase();
       ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
-      const L = layoutBlock(ctx, (s) => F.grot(s, 800), text, W - 2 * m, 190 * u * c.scale, 36 * u, 3);
+      const L = layoutBlock(ctx, (s) => c.fm(s, 800), text, W - 2 * m, 190 * u, 36 * u, 3);
       let size = L.size, lh = size * 0.95, th = L.lines.length * lh;
       const cap = H * 0.36;
       if (th > cap) { const k = cap / th; size *= k; lh *= k; th = cap; }
-      const footer = c.sub ? 84 * u : 0;
-      const gap = 28 * u;
+      const footer = c.sub ? 84 * u : 0, gap = 28 * u;
       let textTop, photoTop, photoBot;
       if (c.pos === 'bot') { photoTop = m; photoBot = H - m - footer - th - gap; textTop = photoBot + gap; }
       else { textTop = m; photoTop = m + th + gap; photoBot = H - m - footer; }
-      ctx.fillStyle = pal.fg; ctx.font = F.grot(size, 800);
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      L.lines.forEach((ln, i) => ctx.fillText(ln, m, textTop + lh * (i + 0.5)));
       ctx.save();
       rr(ctx, m, photoTop, W - 2 * m, photoBot - photoTop, 6 * u); ctx.clip();
       coverRect(ctx, photo, m, photoTop, W - 2 * m, photoBot - photoTop);
       ctx.restore();
-      if (c.sub) {
-        ctx.fillStyle = pal.fg; ctx.font = F.grot(28 * u, 700);
+      c.layer(() => {
+        ctx.fillStyle = pal.fg; ctx.font = c.fm(size, 800);
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-        ctx.fillText(c.sub.toUpperCase(), m, photoBot + footer / 2 + 6 * u);
-      }
+        L.lines.forEach((ln, i) => ctx.fillText(ln, m, textTop + lh * (i + 0.5)));
+        if (c.sub) {
+          ctx.font = F.grot(28 * u, 700);
+          ctx.fillText(c.sub.toUpperCase(), m, photoBot + footer / 2 + 6 * u);
+        }
+      });
     },
   },
 
-  /* 2. Stack — слово повторяется строками, фото-вырез по центру */
+  /* 2 */
   {
-    id: 'stack', name: 'Sourdough Stack', note: 'Повтор слова + фото в центре',
+    id: 'stack', name: 'Sourdough Stack', note: 'Повтор слова + фото в центре', font: 'inter',
     positions: ['top', 'mid', 'bot'],
-    pals: [
-      { bg: '#0b3fd6', fg: '#ffffff' },
-      { bg: '#f3efe6', fg: '#0b3fd6' },
-      { bg: '#121212', fg: '#f3efe6' },
-    ],
+    pals: [{ bg: '#0b3fd6', fg: '#ffffff' }, { bg: '#f3efe6', fg: '#0b3fd6' }, { bg: '#121212', fg: '#f3efe6' }],
     draw(c) {
       const { ctx, W, H, u, photo, pal } = c;
       const text = oneLine(c.text).toUpperCase();
       ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
       const m = 36 * u;
-      const size = fitSize(ctx, (s) => F.grot(s, 800), text, W - 2 * m, 200 * u * c.scale, 20 * u);
-      const rh = size * 0.94;
-      const n = Math.ceil(H / rh) + 2;
-      const y0 = (H - n * rh) / 2;
-      ctx.fillStyle = pal.fg; ctx.font = F.grot(size, 800);
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      for (let i = 0; i < n; i++) ctx.fillText(text, m, y0 + rh * (i + 0.5));
+      const size = fitSize(ctx, (s) => c.fm(s, 800), text, W - 2 * m, 200 * u, 20 * u);
+      const rh = size * 0.94, n = Math.ceil(H / rh) + 2, y0 = (H - n * rh) / 2;
+      c.layer(() => {
+        ctx.fillStyle = pal.fg; ctx.font = c.fm(size, 800);
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        for (let i = 0; i < n; i++) ctx.fillText(text, m, y0 + rh * (i + 0.5));
+      });
       const pw = W * 0.66, ph = H * 0.5;
       const fy = posFrac(c, 0.5, { top: 0.34, mid: 0.5, bot: 0.66 });
       const px = (W - pw) / 2, py = fy * H - ph / 2;
@@ -224,80 +343,64 @@ export const STYLES = [
       ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 40 * u; ctx.shadowOffsetY = 12 * u;
       rr(ctx, px, py, pw, ph, 22 * u); ctx.fillStyle = '#000'; ctx.fill();
       ctx.restore();
-      ctx.save();
-      rr(ctx, px, py, pw, ph, 22 * u); ctx.clip();
-      coverRect(ctx, photo, px, py, pw, ph);
-      ctx.restore();
+      ctx.save(); rr(ctx, px, py, pw, ph, 22 * u); ctx.clip(); coverRect(ctx, photo, px, py, pw, ph); ctx.restore();
       if (c.sub) {
         ctx.font = F.grot(26 * u, 700);
-        const sw = ctx.measureText(c.sub.toUpperCase()).width;
-        const bw = sw + 36 * u, bh = 46 * u;
+        const bw = ctx.measureText(c.sub.toUpperCase()).width + 36 * u, bh = 46 * u;
         rr(ctx, px + 20 * u, py + ph - bh - 20 * u, bw, bh, bh / 2);
         ctx.fillStyle = pal.fg; ctx.fill();
-        ctx.fillStyle = pal.bg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-        ctx.fillText(c.sub.toUpperCase(), px + 38 * u, py + ph - bh / 2 - 20 * u + 2 * u);
+        c.layer(() => {
+          ctx.fillStyle = pal.bg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = F.grot(26 * u, 700);
+          ctx.fillText(c.sub.toUpperCase(), px + 38 * u, py + ph - bh / 2 - 20 * u + 2 * u);
+        });
       }
     },
   },
 
-  /* 3. Label — слова на плашках-стикерах */
+  /* 3 */
   {
-    id: 'label', name: 'Sticker Labels', note: 'Слова на плашках поверх фото',
+    id: 'label', name: 'Sticker Labels', note: 'Слова на плашках поверх фото', font: 'inter',
     positions: ['top', 'mid', 'bot'],
-    pals: [
-      { bg: '#ffffff', fg: '#0b3fd6' },
-      { bg: '#0b3fd6', fg: '#ffffff' },
-      { bg: '#ffe14a', fg: '#111111' },
-    ],
+    pals: [{ bg: '#ffffff', fg: '#0b3fd6' }, { bg: '#0b3fd6', fg: '#ffffff' }, { bg: '#ffe14a', fg: '#111111' }],
     draw(c) {
       const { ctx, W, H, u, photo, pal, rng } = c;
       coverRect(ctx, photo, 0, 0, W, H);
       grade(ctx, 0, 0, W, H, { contrast: 1.06, bright: -8 });
       const text = c.text.toUpperCase();
-      const L = layoutBlock(ctx, (s) => F.grot(s, 800), text, W * 0.74, 104 * u * c.scale, 28 * u, 4);
+      const L = layoutBlock(ctx, (s) => c.fm(s, 800), text, W * 0.74, 104 * u, 28 * u, 4);
       const size = L.size, bh = size * 1.22, gap = size * 0.12;
       const total = L.lines.length * bh + (L.lines.length - 1) * gap;
       const subH = c.sub ? 76 * u : 0;
       let cy = posFrac(c, 0.5) * H - (total + subH) / 2;
       cy = clamp(cy, 48 * u, H - 48 * u - total - subH);
-      ctx.font = F.grot(size, 800);
-      L.lines.forEach((ln, i) => {
-        ctx.font = F.grot(size, 800);
-        const w = ctx.measureText(ln).width;
-        const padX = size * 0.32;
-        const bw = w + 2 * padX;
-        const by = cy + i * (bh + gap);
-        const rot = (rng() - 0.5) * 0.07;
-        ctx.save();
-        ctx.translate(W / 2, by + bh / 2); ctx.rotate(rot);
-        rr(ctx, -bw / 2, -bh / 2, bw, bh, size * 0.2);
-        ctx.fillStyle = pal.bg; ctx.fill();
-        ctx.fillStyle = pal.fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(ln, 0, size * 0.03);
-        ctx.restore();
+      c.layer(() => {
+        L.lines.forEach((ln, i) => {
+          ctx.font = c.fm(size, 800);
+          const bw = ctx.measureText(ln).width + 2 * size * 0.32;
+          const by = cy + i * (bh + gap), rot = (rng() - 0.5) * 0.07;
+          ctx.save();
+          ctx.translate(W / 2, by + bh / 2); ctx.rotate(rot);
+          rr(ctx, -bw / 2, -bh / 2, bw, bh, size * 0.2); ctx.fillStyle = pal.bg; ctx.fill();
+          ctx.fillStyle = pal.fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(ln, 0, size * 0.03);
+          ctx.restore();
+        });
+        if (c.sub) {
+          ctx.font = F.grot(30 * u, 700);
+          const bw = ctx.measureText(c.sub.toUpperCase()).width + 40 * u, bh2 = 52 * u, by = cy + total + 22 * u;
+          rr(ctx, (W - bw) / 2, by, bw, bh2, bh2 / 2); ctx.fillStyle = pal.fg; ctx.fill();
+          ctx.fillStyle = pal.bg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(c.sub.toUpperCase(), W / 2, by + bh2 / 2 + 2 * u);
+        }
       });
-      if (c.sub) {
-        ctx.font = F.grot(30 * u, 700);
-        const sw = ctx.measureText(c.sub.toUpperCase()).width;
-        const bw = sw + 40 * u, bh2 = 52 * u;
-        const by = cy + total + 22 * u;
-        rr(ctx, (W - bw) / 2, by, bw, bh2, bh2 / 2);
-        ctx.fillStyle = pal.fg; ctx.fill();
-        ctx.fillStyle = pal.bg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(c.sub.toUpperCase(), W / 2, by + bh2 / 2 + 2 * u);
-      }
     },
   },
 
-  /* 4. Maldita — белый маркер, повтор ×3, плашка-подпись */
+  /* 4 */
   {
-    id: 'maldita', name: 'Marker ×3', note: 'Рукописный маркер на металлическом фоне',
+    id: 'maldita', name: 'Marker ×3', note: 'Рукописный маркер на металлическом фоне', font: 'neucha',
     positions: ['top', 'mid', 'bot'],
-    pals: [
-      { fg: '#ffffff', mode: 'steel' },
-      { fg: '#ffffff', mode: 'blue' },
-      { fg: '#f6efe0', mode: 'raw' },
-    ],
+    pals: [{ fg: '#ffffff', mode: 'steel' }, { fg: '#ffffff', mode: 'blue' }, { fg: '#f6efe0', mode: 'raw' }],
     draw(c) {
       const { ctx, W, H, u, photo, pal, rng } = c;
       coverRect(ctx, photo, 0, 0, W, H);
@@ -306,66 +409,62 @@ export const STYLES = [
       else grade(ctx, 0, 0, W, H, { contrast: 1.05, bright: -22 });
       const text = oneLine(c.text).toUpperCase();
       const reps = c.seed % 2 === 0 ? 3 : 1;
-      const m = 54 * u;
-      const step = 34 * u;
-      const size = fitSize(ctx, (s) => F.neucha(s), text, W - 2 * m - (reps - 1) * step - 20 * u, 230 * u * c.scale, 24 * u);
-      const rowH = size * 1.02;
-      const block = reps * rowH;
-      const subH = c.sub ? 120 * u : 0;
-      let top;
-      if (c.pos === 'mid') top = (H - block) / 2;
-      else if (c.pos === 'bot') top = H - m - block - subH;
-      else top = m;
-      ctx.fillStyle = pal.fg; ctx.strokeStyle = pal.fg;
-      ctx.lineWidth = size * 0.035; ctx.lineJoin = 'round';
-      ctx.font = F.neucha(size); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      for (let i = 0; i < reps; i++) {
-        ctx.save();
-        ctx.translate(m + i * step + (rng() - 0.5) * 10 * u, top + rowH * (i + 0.5));
-        ctx.rotate(-0.07);
-        ctx.fillText(text, 0, 0); ctx.strokeText(text, 0, 0);
-        ctx.restore();
-      }
-      if (c.sub) {
-        const s2 = fitSize(ctx, (s) => F.grot(s, 800), c.sub.toUpperCase(), W * 0.5, 76 * u, 20 * u);
-        ctx.font = F.grot(s2, 800); ctx.fillStyle = pal.fg;
-        ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
-        ctx.fillText(c.sub.toUpperCase(), W - m, H - m);
-      }
+      const m = 54 * u, step = 34 * u;
+      const size = fitSize(ctx, (s) => c.fm(s), text, W - 2 * m - (reps - 1) * step - 20 * u, 230 * u, 24 * u);
+      const rowH = size * 1.02, block = reps * rowH, subH = c.sub ? 120 * u : 0;
+      const top = c.pos === 'mid' ? (H - block) / 2 : c.pos === 'bot' ? H - m - block - subH : m;
+      c.layer(() => {
+        ctx.fillStyle = pal.fg; ctx.strokeStyle = pal.fg;
+        ctx.font = c.fm(size); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        for (let i = 0; i < reps; i++) {
+          ctx.save();
+          ctx.translate(m + i * step + (rng() - 0.5) * 10 * u, top + rowH * (i + 0.5));
+          ctx.rotate(-0.07);
+          ctx.fillText(text, 0, 0);
+          ctx.restore();
+        }
+        if (c.sub) {
+          const s2 = fitSize(ctx, (s) => F.grot(s, 800), c.sub.toUpperCase(), W * 0.5, 76 * u, 20 * u);
+          ctx.font = F.grot(s2, 800); ctx.fillStyle = pal.fg;
+          ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+          ctx.fillText(c.sub.toUpperCase(), W - m, H - m);
+        }
+      });
     },
   },
 
-  /* 5. Mono — маленькая моно-подпись на затемнённом фото */
+  /* 5 */
   {
-    id: 'mono', name: 'Mono Caption', note: 'Тихая моно-подпись в центре',
+    id: 'mono', name: 'Mono Caption', note: 'Тихая моно-подпись в центре', font: 'plex',
     positions: ['top', 'mid', 'bot'],
     pals: [{ fg: '#ffffff' }, { fg: '#f4ead0' }, { fg: '#e4ff5c' }],
     draw(c) {
       const { ctx, W, H, u, photo, pal } = c;
       coverRect(ctx, photo, 0, 0, W, H);
       grade(ctx, 0, 0, W, H, { contrast: 1.04, bright: -28 });
-      const size = 30 * u * c.scale;
-      const colW = W * 0.46;
-      const lines = wrapWords(ctx, F.mono(size), c.text.toUpperCase(), colW);
+      const size = 30 * u, colW = W * 0.46;
+      const lines = wrapWords(ctx, c.fm(size, 400), c.text.toUpperCase(), colW);
       const subLines = c.sub ? wrapWords(ctx, F.mono(size * 0.8), c.sub.toUpperCase(), colW) : [];
       const lh = size * 1.55;
       const block = lines.length * lh + (subLines.length ? lh * 0.8 + subLines.length * lh * 0.85 : 0);
       const cy = posFrac(c, 0.5, { top: 0.22, mid: 0.5, bot: 0.78 }) * H - block / 2;
-      ctx.fillStyle = pal.fg; ctx.textBaseline = 'middle';
-      ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 10 * u;
-      ctx.font = F.mono(size);
-      lines.forEach((ln, i) => drawSpaced(ctx, ln, W / 2, cy + lh * (i + 0.5), size * 0.08, 'center'));
-      if (subLines.length) {
-        ctx.globalAlpha = 0.72; ctx.font = F.mono(size * 0.8);
-        const y0 = cy + lines.length * lh + lh * 0.8;
-        subLines.forEach((ln, i) => drawSpaced(ctx, ln, W / 2, y0 + lh * 0.85 * (i + 0.5), size * 0.06, 'center'));
-      }
+      c.layer(() => {
+        ctx.fillStyle = pal.fg; ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 10 * u;
+        ctx.font = c.fm(size, 400);
+        lines.forEach((ln, i) => drawSpaced(ctx, ln, W / 2, cy + lh * (i + 0.5), size * 0.08, 'center'));
+        if (subLines.length) {
+          ctx.globalAlpha = 0.72; ctx.font = F.mono(size * 0.8);
+          const y0 = cy + lines.length * lh + lh * 0.8;
+          subLines.forEach((ln, i) => drawSpaced(ctx, ln, W / 2, y0 + lh * 0.85 * (i + 0.5), size * 0.06, 'center'));
+        }
+      });
     },
   },
 
-  /* 6. Ring — текст по кругу */
+  /* 6 */
   {
-    id: 'ring', name: 'Ring Text', note: 'Текст по кругу над предметом',
+    id: 'ring', name: 'Ring Text', note: 'Текст по кругу над предметом', font: 'inter',
     positions: ['top', 'mid', 'bot'],
     pals: [{ fg: '#ffffff' }, { fg: '#111111' }, { fg: '#f6d93b' }],
     draw(c) {
@@ -373,41 +472,37 @@ export const STYLES = [
       coverRect(ctx, photo, 0, 0, W, H);
       grade(ctx, 0, 0, W, H, { contrast: 1.05, bright: -15 });
       const text = oneLine(c.text).toUpperCase();
-      const R = Math.min(W, H * 0.8) * 0.27 * c.scale;
+      const R = Math.min(W, H * 0.8) * 0.27;
       const cx = W / 2, cy = posFrac(c, 0.46, { top: 0.3, mid: 0.5, bot: 0.7 }) * H;
       const rot = rng() * Math.PI * 2;
       function ringText(unit, r, size0, a0, fontFn) {
         ctx.font = fontFn(size0);
         const ws = [...unit].map((ch) => ctx.measureText(ch).width);
-        const uw = ws.reduce((a, b) => a + b, 0);
-        const circ = 2 * Math.PI * r;
+        const uw = ws.reduce((a, b) => a + b, 0), circ = 2 * Math.PI * r;
         const reps = Math.max(1, Math.round(circ / uw));
-        const k = circ / (reps * uw);
-        const size = size0 * k;
+        const size = size0 * (circ / (reps * uw));
         ctx.font = fontFn(size);
-        const chars = [...unit.repeat(reps)];
-        const w2 = chars.map((ch) => ctx.measureText(ch).width);
+        const chars = [...unit.repeat(reps)], w2 = chars.map((ch) => ctx.measureText(ch).width);
         let a = a0;
         chars.forEach((ch, i) => {
-          const half = w2[i] / 2 / r;
-          a += half;
+          const half = w2[i] / 2 / r; a += half;
           ctx.save(); ctx.translate(cx, cy); ctx.rotate(a);
           ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-          ctx.fillText(ch, 0, -r);
-          ctx.restore();
+          ctx.fillText(ch, 0, -r); ctx.restore();
           a += half;
         });
       }
-      ctx.fillStyle = pal.fg;
-      ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 8 * u;
-      ringText(text + '   ', R, R * 0.3, rot, (s) => F.grot(s, 800));
-      if (c.sub) ringText(c.sub.toUpperCase() + '   ', R * 0.6, R * 0.17, -rot, (s) => F.mono(s, 500));
+      c.layer(() => {
+        ctx.fillStyle = pal.fg; ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 8 * u;
+        ringText(text + '   ', R, R * 0.3, rot, (s) => c.fm(s, 800));
+        if (c.sub) ringText(c.sub.toUpperCase() + '   ', R * 0.6, R * 0.17, -rot, (s) => F.mono(s, 500));
+      });
     },
   },
 
-  /* 7. Sincerity — журнальный постер с дидоном */
+  /* 7 */
   {
-    id: 'sincerity', name: 'Sincerity', note: 'Журнальный постер, высокий дидон',
+    id: 'sincerity', name: 'Sincerity', note: 'Журнальный постер, высокий дидон', font: 'playfair',
     positions: [],
     pals: [
       { bg: '#eceeed', fg: '#0c0c0c', line: 'rgba(255,255,255,.85)' },
@@ -417,55 +512,47 @@ export const STYLES = [
     draw(c) {
       const { ctx, W, H, u, photo, pal, rng } = c;
       ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
-      const m = 36 * u;
-      const photoH = H * 0.66;
-      const ph = { x: m, y: m, w: W - 2 * m, h: photoH };
+      const m = 36 * u, ph = { x: m, y: m, w: W - 2 * m, h: H * 0.66 };
       ctx.save();
       rr(ctx, ph.x, ph.y, ph.w, ph.h, 46 * u); ctx.clip();
       coverRect(ctx, photo, ph.x, ph.y, ph.w, ph.h);
       grade(ctx, ph.x, ph.y, ph.w, ph.h, { gray: 0.25, contrast: 1.1, bright: -14 });
       ctx.restore();
-      ctx.strokeStyle = pal.line; ctx.lineWidth = Math.max(1.5, 2 * u);
+      ctx.strokeStyle = pal.line || '#fff'; ctx.lineWidth = Math.max(1.5, 2 * u);
       rr(ctx, ph.x + 44 * u, ph.y + 44 * u, ph.w - 88 * u, ph.h - 88 * u, 38 * u); ctx.stroke();
       const cx = ph.x + ph.w / 2, cy = ph.y + ph.h * 0.44;
-      const rays = rng() > 0.5 ? 4 : 3;
-      const L = W * 0.16, th = 22 * u;
+      const rays = rng() > 0.5 ? 4 : 3, L = W * 0.16, th = 22 * u;
       ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = '#ffffff';
-      for (let k = 0; k < rays; k++) {
-        ctx.save(); ctx.rotate((Math.PI / rays) * k + Math.PI / 2);
-        ctx.fillRect(-L, -th / 2, 2 * L, th); ctx.restore();
-      }
+      for (let k = 0; k < rays; k++) { ctx.save(); ctx.rotate((Math.PI / rays) * k + Math.PI / 2); ctx.fillRect(-L, -th / 2, 2 * L, th); ctx.restore(); }
       ctx.restore();
-      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      if (c.sub) {
-        const s2 = fitSize(ctx, (s) => F.serif(s, true), c.sub, ph.w - 200 * u, 44 * u, 16 * u);
-        ctx.font = F.serif(s2, true);
-        ctx.fillText(c.sub, cx, cy + L + 70 * u);
-      }
       const my = ph.y + ph.h + 40 * u;
-      ctx.fillStyle = pal.fg; ctx.font = F.grot(18 * u, 700);
-      drawSpaced(ctx, 'LETTERS-', m, my, 3 * u, 'left');
-      const num = '(0' + (10 + (c.seed * 7) % 89) + ')';
-      drawSpaced(ctx, num, W - m, my, 3 * u, 'right');
       const text = oneLine(c.text).toUpperCase();
       const y0 = my + 40 * u, avail = H - m - y0;
-      const L2 = layoutBlock(ctx, (s) => F.serif(s), text, W - 2 * m, 420 * u * c.scale, 30 * u, 2);
-      const n = L2.lines.length;
-      const sy = clamp((avail / n) / (L2.size * 0.78), 1, 1.9);
-      ctx.fillStyle = pal.fg; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-      L2.lines.forEach((ln, i) => {
-        ctx.save();
-        ctx.translate(W / 2, y0 + (i + 1) * (avail / n) - (avail / n) * 0.08);
-        ctx.scale(1, sy); ctx.font = F.serif(L2.size);
-        ctx.fillText(ln, 0, 0);
-        ctx.restore();
+      const L2 = layoutBlock(ctx, (s) => c.fm(s), text, W - 2 * m, 420 * u, 30 * u, 2);
+      const n = L2.lines.length, sy = clamp((avail / n) / (L2.size * 0.78), 1, 1.9);
+      c.layer(() => {
+        ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        if (c.sub) {
+          const s2 = fitSize(ctx, (s) => F.serif(s, true), c.sub, ph.w - 200 * u, 44 * u, 16 * u);
+          ctx.font = F.serif(s2, true); ctx.fillText(c.sub, cx, cy + L + 70 * u);
+        }
+        ctx.fillStyle = pal.fg; ctx.font = F.grot(18 * u, 700);
+        drawSpaced(ctx, 'LETTERS-', m, my, 3 * u, 'left');
+        drawSpaced(ctx, '(0' + (10 + (c.seed * 7) % 89) + ')', W - m, my, 3 * u, 'right');
+        ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+        L2.lines.forEach((ln, i) => {
+          ctx.save();
+          ctx.translate(W / 2, y0 + (i + 1) * (avail / n) - (avail / n) * 0.08);
+          ctx.scale(1, sy); ctx.font = c.fm(L2.size);
+          ctx.fillText(ln, 0, 0); ctx.restore();
+        });
       });
     },
   },
 
-  /* 8. Peak — гигантские сжатые буквы */
+  /* 8 */
   {
-    id: 'peak', name: 'Peak', note: 'Гигантские сжатые буквы + градиент',
+    id: 'peak', name: 'Peak', note: 'Гигантские сжатые буквы + градиент', font: 'oswald',
     positions: ['top', 'mid', 'bot'],
     pals: [{ fg: '#f0523f' }, { fg: '#ffffff' }, { fg: '#d6ff3a' }],
     draw(c) {
@@ -478,36 +565,31 @@ export const STYLES = [
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       const text = c.text.toUpperCase();
       const words = text.split(/\s+/).filter(Boolean);
-      const lines = words.length <= 3 ? words : layoutBlock(ctx, F.cond, text, W * 0.94, 400 * u, 40 * u, 3).lines;
-      let size = Math.min(...lines.map((l) => fitSize(ctx, F.cond, l, W * 0.94, 900 * u, 20 * u)));
-      ctx.font = F.cond(size);
+      const lines = words.length <= 3 ? words : layoutBlock(ctx, (s) => c.fm(s), text, W * 0.94, 400 * u, 40 * u, 3).lines;
+      const size = Math.min(...lines.map((l) => fitSize(ctx, (s) => c.fm(s), l, W * 0.94, 900 * u, 20 * u)));
+      ctx.font = c.fm(size);
       const capH = ctx.measureText('H').actualBoundingBoxAscent || size * 0.7;
-      const target = clamp(H * 0.5 * c.scale, H * 0.2, H * 0.85);
-      const gap = size * 0.06;
+      const target = clamp(H * 0.5, H * 0.2, H * 0.85), gap = size * 0.06;
       const sy = clamp((target / lines.length - gap) / capH, 1, 2.6);
       const block = lines.length * capH * sy + (lines.length - 1) * gap;
-      let top;
-      if (c.pos === 'mid') top = (H - block) / 2;
-      else if (c.pos === 'bot') top = H - H * 0.05 - block - (c.sub ? 40 * u : 0);
-      else top = H * 0.04;
-      ctx.fillStyle = pal.fg; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-      lines.forEach((ln, i) => {
-        ctx.save();
-        ctx.translate(W / 2, top + (i + 1) * capH * sy + i * gap);
-        ctx.scale(1, sy); ctx.font = F.cond(size);
-        ctx.fillText(ln, 0, 0);
-        ctx.restore();
+      const top = c.pos === 'mid' ? (H - block) / 2 : c.pos === 'bot' ? H - H * 0.05 - block - (c.sub ? 40 * u : 0) : H * 0.04;
+      c.layer(() => {
+        ctx.fillStyle = pal.fg; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+        lines.forEach((ln, i) => {
+          ctx.save(); ctx.translate(W / 2, top + (i + 1) * capH * sy + i * gap);
+          ctx.scale(1, sy); ctx.font = c.fm(size); ctx.fillText(ln, 0, 0); ctx.restore();
+        });
+        ctx.fillStyle = '#ffffff'; ctx.font = F.grot(17 * u, 700);
+        const by = H - 30 * u;
+        if (c.sub) drawSpaced(ctx, c.sub.toUpperCase(), 34 * u, by, 1.5 * u, 'left');
+        drawSpaced(ctx, 'NO. ' + (100 + c.seed * 7), W - 34 * u, by, 1.5 * u, 'right');
       });
-      ctx.fillStyle = '#ffffff'; ctx.font = F.grot(17 * u, 700); ctx.textBaseline = 'alphabetic';
-      const by = H - 30 * u;
-      if (c.sub) drawSpaced(ctx, c.sub.toUpperCase(), 34 * u, by, 1.5 * u, 'left');
-      drawSpaced(ctx, 'NO. ' + (100 + c.seed * 7), W - 34 * u, by, 1.5 * u, 'right');
     },
   },
 
-  /* 9. Halftone — растр, синий текст, красный маркер */
+  /* 9 */
   {
-    id: 'halftone', name: 'Halftone Marker', note: 'Растровое фото, обведённое слово',
+    id: 'halftone', name: 'Halftone Marker', note: 'Растровое фото, обведённое слово', font: 'inter',
     positions: [],
     pals: [
       { bg: '#f4f3ef', ink: '#0b0b0b', fg: '#1738d8', hl: '#e5263a', inv: false },
@@ -518,15 +600,13 @@ export const STYLES = [
       const { ctx, W, H, u, photo, pal, rng } = c;
       ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
       const sw = Math.max(60, Math.round(W / 4)), sh = Math.round((sw * H) / W);
-      const sc = document.createElement('canvas'); sc.width = sw; sc.height = sh;
-      const sx = sc.getContext('2d', { willReadFrequently: true });
+      const sc = mk(sw, sh), sx = sc.getContext('2d', { willReadFrequently: true });
       coverRect(sx, photo, 0, 0, sw, sh, 0.5, 0.4);
       const data = sx.getImageData(0, 0, sw, sh).data;
-      const g = Math.max(5, W / 78);
-      const ang = (Math.PI / 4) * (c.seed % 2 ? 1 : -1) * 0.6;
-      const cosA = Math.cos(ang), sinA = Math.sin(ang);
-      const diag = Math.hypot(W, H);
-      ctx.fillStyle = pal.ink; ctx.beginPath();
+      const g = Math.max(5, W / 78), ang = (Math.PI / 4) * (c.seed % 2 ? 1 : -1) * 0.6;
+      const cosA = Math.cos(ang), sinA = Math.sin(ang), diag = Math.hypot(W, H);
+      const inkRgb = pal.ink || '#0b0b0b';
+      ctx.fillStyle = inkRgb; ctx.beginPath();
       for (let a = -diag / 2; a < diag / 2; a += g) {
         for (let b = -diag / 2; b < diag / 2; b += g) {
           const x = W / 2 + a * cosA - b * sinA, y = H / 2 + a * sinA + b * cosA;
@@ -535,166 +615,516 @@ export const STYLES = [
           const i = (iy * sw + ix) * 4;
           let l = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
           l = clamp((l - 0.5) * 1.6 + 0.5, 0, 1);
-          const tone = pal.inv ? l : 1 - l;
-          const r = g * 0.72 * Math.sqrt(tone);
+          const r = g * 0.72 * Math.sqrt(pal.inv ? l : 1 - l);
           if (r > 0.45) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, Math.PI * 2); }
         }
       }
       ctx.fill();
-      const m = 56 * u;
-      const text = c.text.toUpperCase();
-      const words = text.split(/\s+/).filter(Boolean);
-      const lines = words.length <= 4 ? words : layoutBlock(ctx, (s) => F.grot(s, 800), text, W * 0.9, 200 * u, 40 * u, 4).lines;
+      const m = 56 * u, text = c.text.toUpperCase(), words = text.split(/\s+/).filter(Boolean);
+      const lines = words.length <= 4 ? words : layoutBlock(ctx, (s) => c.fm(s, 800), text, W * 0.9, 200 * u, 40 * u, 4).lines;
       const n = lines.length;
-      let size = Math.min(...lines.map((l) => fitSize(ctx, (s) => F.grot(s, 800), l, W - 2 * m, 230 * u * c.scale, 20 * u)));
+      let size = Math.min(...lines.map((l) => fitSize(ctx, (s) => c.fm(s, 800), l, W - 2 * m, 230 * u, 20 * u)));
       size = Math.min(size, (H * 0.8) / (n * 1.1));
-      ctx.font = F.grot(size, 800);
       const startRight = rng() > 0.5 ? 1 : 0;
       const ys = lines.map((_, i) => (n === 1 ? 0.5 : 0.2 + (0.6 * i) / (n - 1)) * H);
-      let longest = 0;
-      lines.forEach((l, i) => { if (l.length > lines[longest].length) longest = i; });
-      ctx.fillStyle = pal.fg; ctx.textBaseline = 'middle';
-      let ellipse = null;
-      lines.forEach((ln, i) => {
-        const right = (i + startRight) % 2 === 1;
-        ctx.textAlign = right ? 'right' : 'left';
-        const x = right ? W - m : m;
-        ctx.fillText(ln, x, ys[i]);
-        if (i === longest) {
-          const w = ctx.measureText(ln).width;
-          ellipse = { cx: right ? W - m - w / 2 : m + w / 2, cy: ys[i], rx: w / 2 + 34 * u, ry: size * 0.62 };
+      let longest = 0; lines.forEach((l, i) => { if (l.length > lines[longest].length) longest = i; });
+      c.layer(() => {
+        ctx.font = c.fm(size, 800); ctx.fillStyle = pal.fg; ctx.textBaseline = 'middle';
+        let ellipse = null;
+        lines.forEach((ln, i) => {
+          const right = (i + startRight) % 2 === 1;
+          ctx.textAlign = right ? 'right' : 'left';
+          ctx.fillText(ln, right ? W - m : m, ys[i]);
+          if (i === longest) {
+            const w = ctx.measureText(ln).width;
+            ellipse = { cx: right ? W - m - w / 2 : m + w / 2, cy: ys[i], rx: w / 2 + 34 * u, ry: size * 0.62 };
+          }
+        });
+        if (ellipse) {
+          ctx.strokeStyle = pal.hl; ctx.lineCap = 'round'; ctx.lineWidth = 9 * u;
+          const rot = -0.05 + (rng() - 0.5) * 0.06;
+          [0, 1].forEach((k) => {
+            ctx.beginPath();
+            ctx.ellipse(ellipse.cx + k * 4 * u, ellipse.cy + k * 3 * u, ellipse.rx, ellipse.ry, rot, 0.2 * Math.PI + k * 0.1, 2.25 * Math.PI + k * 0.12);
+            ctx.stroke();
+          });
+        }
+        if (c.sub) {
+          const notes = c.sub.split(/[\n,;]+/).map((s) => s.trim()).filter(Boolean).slice(0, 3);
+          ctx.fillStyle = pal.hl; ctx.font = F.hand(46 * u, 700);
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.save(); ctx.translate(m, Math.min(H * 0.85, ys[0] + size * 0.75)); ctx.rotate(-0.04);
+          notes.forEach((t, i) => ctx.fillText('— ' + t, 0, i * 54 * u));
+          ctx.restore();
         }
       });
-      if (ellipse) {
-        ctx.strokeStyle = pal.hl; ctx.lineCap = 'round'; ctx.lineWidth = 9 * u;
-        const rot = -0.05 + (rng() - 0.5) * 0.06;
-        [0, 1].forEach((k) => {
-          ctx.beginPath();
-          ctx.ellipse(ellipse.cx + k * 4 * u, ellipse.cy + k * 3 * u, ellipse.rx, ellipse.ry, rot, 0.2 * Math.PI + k * 0.1, 2.25 * Math.PI + k * 0.12);
-          ctx.stroke();
-        });
-      }
-      if (c.sub) {
-        const notes = c.sub.split(/[\n,;]+/).map((s) => s.trim()).filter(Boolean).slice(0, 3);
-        ctx.fillStyle = pal.hl; ctx.font = F.hand(46 * u, 700);
-        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-        ctx.save();
-        const ny = Math.min(H * 0.85, ys[0] + size * 0.75);
-        ctx.translate(m, ny); ctx.rotate(-0.04);
-        notes.forEach((t, i) => ctx.fillText('— ' + t, 0, i * 54 * u));
-        ctx.restore();
-      }
     },
   },
 
-  /* 10. Masthead — обложка журнала */
+  /* 10 */
   {
-    id: 'masthead', name: 'Masthead', note: 'Название журнала + заголовок внизу',
+    id: 'masthead', name: 'Masthead', note: 'Название журнала + заголовок внизу', font: 'montserrat',
     positions: ['top', 'bot'],
     pals: [{ fg: '#d7e83a' }, { fg: '#ffffff' }, { fg: '#ff6a4d' }],
     draw(c) {
       const { ctx, W, H, u, photo, pal } = c;
       coverRect(ctx, photo, 0, 0, W, H);
-      const m = 44 * u;
-      const top = c.pos !== 'bot';
+      const m = 44 * u, top = c.pos !== 'bot';
       if (c.sub) {
         const g = ctx.createLinearGradient(0, H, 0, H * 0.7);
         g.addColorStop(0, 'rgba(0,0,0,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = g; ctx.fillRect(0, H * 0.7, W, H * 0.3);
       }
-      const text = oneLine(c.text).toUpperCase();
-      const L = layoutBlock(ctx, (s) => F.geo(s, 800), text, W - 2 * m, 270 * u * c.scale, 40 * u, 2);
-      const lh = L.size * 0.95;
-      const block = L.lines.length * lh;
+      const L = layoutBlock(ctx, (s) => c.fm(s, 800), oneLine(c.text).toUpperCase(), W - 2 * m, 270 * u, 40 * u, 2);
+      const lh = L.size * 0.95, block = L.lines.length * lh;
       const y0 = top ? m : H - m - block - (c.sub ? 120 * u : 40 * u);
-      ctx.fillStyle = pal.fg; ctx.font = F.geo(L.size, 800);
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      L.lines.forEach((ln, i) => ctx.fillText(ln, m, y0 + lh * (i + 0.5)));
-      ctx.fillStyle = '#ffffff'; ctx.font = F.geo(17 * u, 500); ctx.textBaseline = 'alphabetic';
-      const meta = 'ISSUE ' + (10 + (c.seed * 3) % 80) + ' / A/W 2026';
-      if (top) drawSpaced(ctx, meta, m, y0 + block + 30 * u, 1.5 * u, 'left');
-      else drawSpaced(ctx, meta, m, H - m + 6 * u, 1.5 * u, 'left');
-      if (c.sub) {
-        const s2 = fitSize(ctx, (s) => F.geo(s, 500), c.sub.toUpperCase(), W - 2 * m, 76 * u, 18 * u);
-        ctx.font = F.geo(s2, 500); ctx.fillStyle = '#ffffff';
-        ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-        ctx.fillText(c.sub.toUpperCase(), m, H - m - (top ? 0 : 36 * u));
-      }
+      c.layer(() => {
+        ctx.fillStyle = pal.fg; ctx.font = c.fm(L.size, 800);
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        L.lines.forEach((ln, i) => ctx.fillText(ln, m, y0 + lh * (i + 0.5)));
+        ctx.fillStyle = '#ffffff'; ctx.font = F.grot(17 * u, 500); ctx.textBaseline = 'alphabetic';
+        const meta = 'ISSUE ' + (10 + (c.seed * 3) % 80) + ' / A/W 2026';
+        drawSpaced(ctx, meta, m, top ? y0 + block + 30 * u : H - m + 6 * u, 1.5 * u, 'left');
+        if (c.sub) {
+          const s2 = fitSize(ctx, (s) => F.grot(s, 500), c.sub.toUpperCase(), W - 2 * m, 76 * u, 18 * u);
+          ctx.font = F.grot(s2, 500); ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left';
+          ctx.fillText(c.sub.toUpperCase(), m, H - m - (top ? 0 : 36 * u));
+        }
+      });
     },
   },
 
-  /* 11. Scribble — гигантские рукописные буквы по ч/б фото */
+  /* 11 */
   {
-    id: 'scribble', name: 'Scribble Giant', note: 'Огромные рукописные буквы',
+    id: 'scribble', name: 'Scribble Giant', note: 'Огромные рукописные буквы', font: 'caveat',
     positions: ['top', 'mid', 'bot'],
     pals: [{ fg: '#f2c230' }, { fg: '#ffffff' }, { fg: '#ff4a2b' }],
     draw(c) {
       const { ctx, W, H, u, photo, pal, rng } = c;
       coverRect(ctx, photo, 0, 0, W, H);
       grade(ctx, 0, 0, W, H, { gray: 1, contrast: 1.12, bright: 8 });
-      const m = 48 * u;
-      const raw = oneLine(c.text).toUpperCase();
-      const chars = [...raw.replace(/\s+/g, '')];
-      ctx.fillStyle = pal.fg; ctx.strokeStyle = pal.fg; ctx.lineJoin = 'round';
-      if (chars.length > 8) {
-        const L = layoutBlock(ctx, (s) => F.hand(s, 700), raw, W - 2 * m, 340 * u * c.scale, 50 * u, 3);
-        const lh = L.size * 0.95, th = L.lines.length * lh;
-        const y0 = c.pos === 'top' ? m : c.pos === 'bot' ? H - m - th : (H - th) / 2;
-        ctx.font = F.hand(L.size, 700); ctx.lineWidth = L.size * 0.03;
-        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-        L.lines.forEach((ln, i) => { ctx.fillText(ln, m, y0 + lh * (i + 0.5)); ctx.strokeText(ln, m, y0 + lh * (i + 0.5)); });
-      } else {
-        let S = H * 0.36 * c.scale;
-        const n = chars.length;
-        const avail = W * 0.88;
-        const widths = (s) => { ctx.font = F.hand(s, 700); return chars.map((ch) => ctx.measureText(ch).width); };
-        let ws = widths(S), sum = ws.reduce((a, b) => a + b, 0);
-        const k = Math.min(1, avail / (sum + S * 0.1 * Math.max(0, n - 1)));
-        S *= k; ws = widths(S); sum = ws.reduce((a, b) => a + b, 0);
-        const gap = n > 1 ? clamp((avail - sum) / (n - 1), 0, S * 0.45) : 0;
-        const total = sum + gap * (n - 1);
-        let x = (W - total) / 2;
-        const base = posFrac(c, 0.7, { top: 0.55, mid: 0.7, bot: 0.92 }) * H;
-        ctx.font = F.hand(S, 700); ctx.lineWidth = S * 0.03;
-        ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-        chars.forEach((ch, i) => {
-          const y = Math.min(H - 24 * u, base + (rng() - 0.5) * H * 0.12 + (i % 2 ? 1 : -1) * H * 0.03);
-          ctx.fillText(ch, x, y); ctx.strokeText(ch, x, y);
-          x += ws[i] + gap;
-        });
-      }
-      if (c.sub) {
-        ctx.fillStyle = '#ffffff'; ctx.font = F.mono(22 * u);
-        const lines = wrapWords(ctx, F.mono(22 * u), c.sub.toUpperCase(), W * 0.3);
-        ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
-        lines.forEach((ln, i) => ctx.fillText(ln, W - m, m + 22 * u + i * 30 * u));
-      }
+      const m = 48 * u, raw = oneLine(c.text).toUpperCase(), chars = [...raw.replace(/\s+/g, '')];
+      c.layer(() => {
+        ctx.fillStyle = pal.fg; ctx.strokeStyle = pal.fg; ctx.lineJoin = 'round';
+        if (chars.length > 8) {
+          const L = layoutBlock(ctx, (s) => c.fm(s), raw, W - 2 * m, 340 * u, 50 * u, 3);
+          const lh = L.size * 0.95, th = L.lines.length * lh;
+          const y0 = c.pos === 'top' ? m : c.pos === 'bot' ? H - m - th : (H - th) / 2;
+          ctx.font = c.fm(L.size); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          L.lines.forEach((ln, i) => ctx.fillText(ln, m, y0 + lh * (i + 0.5)));
+        } else {
+          let S = H * 0.36;
+          const n = chars.length, avail = W * 0.88;
+          const widths = (s) => { ctx.font = c.fm(s); return chars.map((ch) => ctx.measureText(ch).width); };
+          let ws = widths(S), sum = ws.reduce((a, b) => a + b, 0);
+          S *= Math.min(1, avail / (sum + S * 0.1 * Math.max(0, n - 1)));
+          ws = widths(S); sum = ws.reduce((a, b) => a + b, 0);
+          const gap = n > 1 ? clamp((avail - sum) / (n - 1), 0, S * 0.45) : 0;
+          let x = (W - (sum + gap * (n - 1))) / 2;
+          const base = posFrac(c, 0.7, { top: 0.55, mid: 0.7, bot: 0.92 }) * H;
+          ctx.font = c.fm(S); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+          chars.forEach((ch, i) => {
+            const y = Math.min(H - 24 * u, base + (rng() - 0.5) * H * 0.12 + (i % 2 ? 1 : -1) * H * 0.03);
+            ctx.fillText(ch, x, y); x += ws[i] + gap;
+          });
+        }
+        if (c.sub) {
+          ctx.fillStyle = '#ffffff'; ctx.font = F.mono(22 * u);
+          const lines = wrapWords(ctx, F.mono(22 * u), c.sub.toUpperCase(), W * 0.3);
+          ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+          lines.forEach((ln, i) => ctx.fillText(ln, W - m, m + 22 * u + i * 30 * u));
+        }
+      });
     },
   },
 
-  /* 12. Wide — широкий белый текст по центру */
+  /* 12 */
   {
-    id: 'wide', name: 'Wide Center', note: 'Широкий гротеск по центру кадра',
+    id: 'wide', name: 'Wide Center', note: 'Широкий гротеск по центру кадра', font: 'unbounded',
     positions: ['top', 'mid', 'bot'],
     pals: [{ fg: '#ffffff' }, { fg: '#0d0d0d' }, { fg: '#f2ead7' }],
     draw(c) {
       const { ctx, W, H, u, photo, pal } = c;
       coverRect(ctx, photo, 0, 0, W, H);
       grade(ctx, 0, 0, W, H, { contrast: 1.05, bright: pal.fg === '#0d0d0d' ? 12 : -14 });
-      const text = c.text.toUpperCase();
-      const L = layoutBlock(ctx, F.wide, text, W * 0.72, 120 * u * c.scale, 24 * u, 3);
-      const lh = L.size * 1.18;
-      const subH = c.sub ? 70 * u : 0;
-      const total = L.lines.length * lh + subH;
-      let y0 = posFrac(c, 0.5) * H - total / 2;
-      y0 = clamp(y0, 60 * u, H - 60 * u - total);
-      ctx.fillStyle = pal.fg; ctx.font = F.wide(L.size);
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      L.lines.forEach((ln, i) => ctx.fillText(ln, W / 2, y0 + lh * (i + 0.5)));
-      if (c.sub) {
-        ctx.font = F.grot(26 * u, 600); ctx.globalAlpha = 0.92;
-        ctx.fillText(c.sub.toUpperCase(), W / 2, y0 + L.lines.length * lh + 36 * u);
+      const L = layoutBlock(ctx, (s) => c.fm(s), c.text.toUpperCase(), W * 0.72, 120 * u, 24 * u, 3);
+      const lh = L.size * 1.18, subH = c.sub ? 70 * u : 0, total = L.lines.length * lh + subH;
+      const y0 = clamp(posFrac(c, 0.5) * H - total / 2, 60 * u, H - 60 * u - total);
+      c.layer(() => {
+        ctx.fillStyle = pal.fg; ctx.font = c.fm(L.size);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        L.lines.forEach((ln, i) => ctx.fillText(ln, W / 2, y0 + lh * (i + 0.5)));
+        if (c.sub) {
+          ctx.font = F.grot(26 * u, 600); ctx.globalAlpha = 0.92;
+          ctx.fillText(c.sub.toUpperCase(), W / 2, y0 + L.lines.length * lh + 36 * u);
+        }
+      });
+    },
+  },
+
+  /* 13. Ink Blob — пузырчатые чернильные буквы (Botch / Froast) */
+  {
+    id: 'inkblob', name: 'Ink Blob', note: 'Пузырчатые буквы с чернильным краем', font: 'bubbles',
+    positions: ['top', 'mid', 'bot'], flatOk: true,
+    pals: [
+      { bg: '#efeadc', fg: '#1d1c1a', flat: true },
+      { fg: '#ffffff' },
+      { bg: '#1c3bd8', fg: '#f3efe6', flat: true },
+    ],
+    draw(c) {
+      const { ctx, W, H, u, pal } = c;
+      backdrop(c);
+      if (!pal.flat) grade(ctx, 0, 0, W, H, { contrast: 1.05, bright: -18 });
+      const m = 50 * u;
+      const L = layoutBlock(ctx, (s) => c.fm(s), oneLine(c.text), W - 2 * m, 420 * u, 50 * u, 3);
+      const lh = L.size * 1.05, th = L.lines.length * lh;
+      const y0 = clamp(posFrac(c, 0.5) * H - th / 2, m, H - m - th);
+      const ink = inkCanvas(W, H, (x) => {
+        const un = installPaint(x, c.mode, c.lw);
+        x.fillStyle = '#000'; x.font = c.fm(L.size); x.textAlign = 'center'; x.textBaseline = 'middle';
+        L.lines.forEach((ln, i) => x.fillText(ln, W / 2, y0 + lh * (i + 0.5)));
+        un();
+      }, { blur: Math.max(3, L.size / 22), thr: 0.42, color: pal.fg });
+      c.layer(() => {
+        ctx.drawImage(ink, 0, 0);
+        if (c.sub) {
+          ctx.fillStyle = pal.flat && pal.bg === '#efeadc' ? '#2a52e0' : pal.fg;
+          ctx.font = F.mono(22 * u, 500); ctx.textBaseline = 'alphabetic';
+          const lines = wrapWords(ctx, F.mono(22 * u, 500), c.sub.toUpperCase(), W * 0.4);
+          lines.forEach((ln, i) => drawSpaced(ctx, ln, m, H - m - (lines.length - 1 - i) * 30 * u, 1.5 * u, 'left'));
+        }
+      });
+    },
+  },
+
+  /* 14. Drip — капающие чернила на цветном фоне (Sriracha) */
+  {
+    id: 'drip', name: 'Drip Ink', note: 'Капающие чернила на цветном фоне', font: 'wetpaint',
+    positions: ['top', 'mid', 'bot'], flatOk: true,
+    pals: [
+      { bg: '#ff3b4a', fg: '#161412', flat: true },
+      { bg: '#f2ea4e', fg: '#161412', flat: true },
+      { bg: '#1d3cff', fg: '#f2efe8', flat: true },
+      { fg: '#ffffff' },
+    ],
+    draw(c) {
+      const { ctx, W, H, u, pal, rng } = c;
+      backdrop(c);
+      if (!pal.flat) grade(ctx, 0, 0, W, H, { contrast: 1.05, bright: -22 });
+      const m = 60 * u, text = oneLine(c.text);
+      const size = fitSize(ctx, (s) => c.fm(s), text, W - 2 * m, 380 * u, 40 * u);
+      ctx.font = c.fm(size);
+      const tw = ctx.measureText(text).width, capH = size * 0.7, sy = 1.35;
+      const cy = posFrac(c, 0.48, { top: 0.28, mid: 0.48, bot: 0.72 }) * H;
+      const drops = Array.from({ length: 5 }, (_, i) => ({ x: W / 2 - tw / 2 + tw * (0.12 + 0.76 * (i + rng() * 0.6) / 5), len: (40 + rng() * 120) * u, w: (14 + rng() * 14) * u }));
+      const ink = inkCanvas(W, H, (x) => {
+        const un = installPaint(x, c.mode, c.lw);
+        x.save(); x.translate(W / 2, cy); x.scale(1, sy);
+        x.fillStyle = '#000'; x.font = c.fm(size); x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.fillText(text, 0, 0); x.restore(); un();
+        if (c.mode !== 'stroke') {
+          x.fillStyle = '#000';
+          drops.forEach((d) => {
+            const top = cy + capH * sy * 0.36;
+            rr(x, d.x - d.w / 2, top, d.w, d.len, d.w / 2); x.fill();
+            x.beginPath(); x.arc(d.x, top + d.len, d.w * 0.7, 0, Math.PI * 2); x.fill();
+          });
+        }
+      }, { blur: Math.max(3, size / 40), thr: 0.45, color: pal.fg });
+      c.layer(() => {
+        ctx.drawImage(ink, 0, 0);
+        if (c.sub) {
+          ctx.fillStyle = pal.fg; ctx.font = F.grot(44 * u, 800); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(c.sub.toUpperCase(), W / 2, Math.min(H - 70 * u, cy + capH * sy * 0.5 + 190 * u));
+        }
+      });
+    },
+  },
+
+  /* 15. Flow — слово повторяется и «плывёт» (FLOW) */
+  {
+    id: 'flow', name: 'Flow ×3', note: 'Повтор слова, волна и чернила', font: 'puddles',
+    positions: [], flatOk: true,
+    pals: [
+      { bg: '#f2ea4e', fg: '#23211f', flat: true },
+      { bg: '#ff5a36', fg: '#141414', flat: true },
+      { bg: '#cfe8ff', fg: '#1a2bff', flat: true },
+      { fg: '#ffffff' },
+    ],
+    draw(c) {
+      const { ctx, W, H, u, pal, rng } = c;
+      backdrop(c);
+      if (!pal.flat) grade(ctx, 0, 0, W, H, { contrast: 1.05, bright: -25 });
+      const reps = 3, m = 56 * u, text = oneLine(c.text);
+      const size = fitSize(ctx, (s) => c.fm(s), text, W - 2 * m, 420 * u, 40 * u);
+      const rowH = (H - 2 * m) / reps, sy = clamp(rowH / (size * 0.8), 1, 2.4);
+      const raw = mk(W, H), rx = raw.getContext('2d');
+      const un = installPaint(rx, c.mode, c.lw);
+      rx.fillStyle = '#000'; rx.font = c.fm(size); rx.textAlign = 'center'; rx.textBaseline = 'middle';
+      for (let i = 0; i < reps; i++) { rx.save(); rx.translate(W / 2, m + rowH * (i + 0.5)); rx.scale(1, sy); rx.fillText(text, 0, 0); rx.restore(); }
+      un();
+      const wv = warp(raw, W, H, 16 * u, 10 * u, 0.012 / u, 0.01 / u, rng() * 6);
+      const ink = inkCanvas(W, H, (x) => x.drawImage(wv, 0, 0), { blur: Math.max(3, size / 30), thr: 0.45, color: pal.fg });
+      c.layer(() => { ctx.drawImage(ink, 0, 0); });
+    },
+  },
+
+  /* 16. Cut Paper — грубые буквы-вырезки с подписью-буквой сверху (La Ferme) */
+  {
+    id: 'cutpaper', name: 'Cut Paper', note: 'Буквы-вырезки с подписями', font: 'rubik',
+    positions: [], flatOk: true,
+    pals: [
+      { bg: '#f1eeea', fg: '#0c0c0c', flat: true },
+      { bg: '#e8421e', fg: '#f1eeea', flat: true },
+      { fg: '#ffffff' },
+    ],
+    draw(c) {
+      const { ctx, W, H, u, pal, rng } = c;
+      backdrop(c);
+      if (!pal.flat) grade(ctx, 0, 0, W, H, { contrast: 1.05, bright: -25 });
+      const m = 48 * u, chars = [...oneLine(c.text).toUpperCase()];
+      const perRow = Math.min(chars.length, chars.length > 12 ? Math.ceil(chars.length / 3) : chars.length > 6 ? Math.ceil(chars.length / 2) : chars.length);
+      const rows = []; for (let i = 0; i < chars.length; i += perRow) rows.push(chars.slice(i, i + perRow));
+      const cellW = (W - 2 * m) / perRow, rowH = Math.min(cellW * 1.5, (H - 2 * m) / rows.length);
+      const size = Math.min(cellW * 1.0, rowH * 0.78);
+      const total = rows.length * rowH, y0 = (H - total) / 2;
+      c.layer(() => {
+        rows.forEach((row, ri) => {
+          const x0 = (W - row.length * cellW) / 2;
+          row.forEach((ch, ci) => {
+            if (ch === ' ') return;
+            const cx = x0 + cellW * (ci + 0.5), cy = y0 + rowH * (ri + 0.62);
+            ctx.save();
+            ctx.translate(cx, cy); ctx.rotate((rng() - 0.5) * 0.18);
+            const k = 0.9 + rng() * 0.25;
+            ctx.fillStyle = pal.fg; ctx.font = c.fm(size * k); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(ch, 0, 0);
+            ctx.restore();
+            ctx.save();
+            ctx.font = F.serif(Math.max(12, 22 * u)); ctx.fillStyle = pal.fg; ctx.globalAlpha = 0.65;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(ch, cx, y0 + rowH * ri + rowH * 0.06);
+            ctx.restore();
+          });
+        });
+        if (c.sub) {
+          ctx.fillStyle = pal.fg; ctx.font = F.mono(24 * u); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+          drawSpaced(ctx, c.sub.toUpperCase(), W / 2, H - m, 2 * u, 'center');
+        }
+      });
+    },
+  },
+
+  /* 17. Doodle List — рукописный список (города) */
+  {
+    id: 'doodle', name: 'Doodle List', note: 'Тонкий маркер, строки списком', font: 'amatic',
+    positions: ['top', 'mid', 'bot'], flatOk: true,
+    pals: [
+      { bg: '#fbfaf7', fg: '#0d0d0d', flat: true },
+      { bg: '#f1e6d0', fg: '#2b1a10', flat: true },
+      { fg: '#ffffff' },
+    ],
+    draw(c) {
+      const { ctx, W, H, u, pal, rng } = c;
+      backdrop(c);
+      if (!pal.flat) grade(ctx, 0, 0, W, H, { contrast: 1.05, bright: -28 });
+      const m = 64 * u;
+      const raw = c.text.replace(/[,;]+/g, '\n');
+      const L = layoutBlock(ctx, (s) => c.fm(s), raw.toUpperCase(), W - 2 * m, 150 * u, 28 * u, 14);
+      const lh = L.size * 1.12, th = L.lines.length * lh;
+      const y0 = clamp(posFrac(c, 0.5) * H - th / 2, m, Math.max(m, H - m - th));
+      c.layer(() => {
+        ctx.fillStyle = pal.fg; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+        L.lines.forEach((ln, i) => {
+          let x = m + (rng() - 0.5) * 26 * u;
+          [...ln].forEach((ch) => {
+            const k = 0.88 + rng() * 0.26;
+            ctx.font = c.fm(L.size * k);
+            ctx.fillText(ch, x, y0 + lh * (i + 0.5) + (rng() - 0.5) * L.size * 0.1);
+            x += ctx.measureText(ch).width + L.size * 0.03;
+          });
+        });
+        if (c.sub) {
+          ctx.font = F.mono(24 * u); ctx.textBaseline = 'alphabetic';
+          drawSpaced(ctx, c.sub.toUpperCase(), m, H - m, 2 * u, 'left');
+        }
+      });
+    },
+  },
+
+  /* 18. Wobble — белые блочные буквы-«кубики» с поворотами */
+  {
+    id: 'wobble', name: 'Block Wobble', note: 'Толстые буквы-кубики вразнобой', font: 'rubik',
+    positions: ['top', 'mid', 'bot'],
+    pals: [{ fg: '#ffffff' }, { fg: '#111111' }, { fg: '#e4ff5c' }],
+    draw(c) {
+      const { ctx, W, H, u, photo, pal, rng } = c;
+      coverRect(ctx, photo, 0, 0, W, H);
+      grade(ctx, 0, 0, W, H, { contrast: 1.04, bright: pal.fg === '#111111' ? 10 : -10 });
+      const chars = [...oneLine(c.text).toUpperCase()].filter((ch) => ch !== ' ');
+      const n = Math.max(1, chars.length), m = 50 * u;
+      const cols = Math.max(1, Math.min(n, Math.round(Math.sqrt((n * (W - 2 * m)) / (H * 0.5)))));
+      const rows = Math.ceil(n / cols);
+      const cell = Math.min((W - 2 * m) / cols, (H * 0.7) / rows);
+      const size = cell * 0.92, gridH = rows * cell;
+      const y0 = clamp(posFrac(c, 0.5) * H - gridH / 2, m, Math.max(m, H - m - gridH));
+      c.layer(() => {
+        ctx.fillStyle = pal.fg; ctx.strokeStyle = pal.fg; ctx.lineJoin = 'round';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        chars.forEach((ch, i) => {
+          const r = Math.floor(i / cols), cc = i % cols, inRow = Math.min(cols, n - r * cols);
+          const x0 = (W - inRow * cell) / 2;
+          ctx.save();
+          ctx.translate(x0 + cell * (cc + 0.5) + (rng() - 0.5) * cell * 0.12, y0 + cell * (r + 0.5) + (rng() - 0.5) * cell * 0.12);
+          ctx.rotate((rng() - 0.5) * 0.5);
+          ctx.font = c.fm(size);
+          if (c.mode === 'fill') { ctx.lineWidth = size * 0.1; ctx.strokeText(ch, 0, 0); }
+          ctx.fillText(ch, 0, 0);
+          ctx.restore();
+        });
+        if (c.sub) {
+          ctx.font = F.grot(26 * u, 700); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center';
+          ctx.fillText(c.sub.toUpperCase(), W / 2, H - m);
+        }
+      });
+    },
+  },
+
+  /* 19. Loose Script — фото-прямоугольник и огромный рукописный текст поверх (pop up dinner) */
+  {
+    id: 'popup', name: 'Loose Script', note: 'Фото-карточка и огромный рукописный текст', font: 'caveat',
+    positions: [],
+    pals: [
+      { bg: '#e4e2dd', fg: '#c4452b' },
+      { bg: '#101010', fg: '#ffd84a' },
+      { bg: '#f6e7d0', fg: '#1b3bd9' },
+    ],
+    draw(c) {
+      const { ctx, W, H, u, photo, pal, rng } = c;
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); grain(ctx, W, H, 0.08);
+      const m = 40 * u, px = m, py = H * 0.09, pw = W * 0.58, ph = H * 0.72;
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 24 * u; ctx.shadowOffsetY = 8 * u;
+      ctx.fillStyle = '#000'; ctx.fillRect(px, py, pw, ph); ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip(); coverRect(ctx, photo, px, py, pw, ph); ctx.restore();
+      const words = oneLine(c.text).split(/\s+/).filter(Boolean);
+      const lines = words.length <= 5 ? words : layoutBlock(ctx, (s) => c.fm(s), oneLine(c.text), W * 0.8, 300 * u, 50 * u, 5).lines;
+      const n = lines.length;
+      const size = Math.min(...lines.map((l) => fitSize(ctx, (s) => c.fm(s), l, W * 0.78, 300 * u, 40 * u)), (H * 0.7) / (n * 1.15));
+      const lh = size * 1.12, y0 = H * 0.13;
+      c.layer(() => {
+        ctx.fillStyle = pal.fg; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+        lines.forEach((ln, i) => {
+          ctx.font = c.fm(size);
+          const x = W * 0.14 + (i % 2) * W * 0.12 + (rng() - 0.5) * 20 * u;
+          drawSpaced(ctx, ln, x, y0 + lh * (i + 0.5) + (i * H * 0.02), size * 0.18, 'left');
+        });
+        ctx.fillStyle = pal.bg === '#101010' ? '#f2efe8' : '#2a2a28';
+        ctx.font = F.grot(24 * u, 700); ctx.textBaseline = 'alphabetic';
+        drawSpaced(ctx, 'TABLE SERIES VOL.' + (3 + (c.seed % 9)), W - m, m + 22 * u, 1 * u, 'right');
+        if (c.sub) {
+          const subs = wrapWords(ctx, F.grot(26 * u, 600), c.sub, W * 0.55);
+          ctx.font = F.grot(26 * u, 600);
+          subs.forEach((ln, i) => drawSpaced(ctx, ln, m, H - m - (subs.length - 1 - i) * 34 * u, 0.5 * u, 'left'));
+        }
+      });
+    },
+  },
+
+  /* 20. Coffee Ring — бумага, кофейные кольца, фото в кольце, чернильное слово (FROAST) */
+  {
+    id: 'coffee', name: 'Coffee Ring', note: 'Бумага, кофейные кольца, чернила', font: 'unbounded',
+    positions: [],
+    pals: [
+      { bg: '#f3f2ee', fg: '#0e0e0c', stain: '#b07a2b' },
+      { bg: '#e9e1d0', fg: '#2a1608', stain: '#7b3f12' },
+      { bg: '#141412', fg: '#f2efe8', stain: '#d9a24a' },
+    ],
+    draw(c) {
+      const { ctx, W, H, u, photo, pal, rng } = c;
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); grain(ctx, W, H, 0.12);
+      ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fillRect(0, H * 0.5 - 1.5 * u, W, 3 * u);
+      function ring(cx, cy, r, w) {
+        ctx.save();
+        ctx.strokeStyle = pal.stain; ctx.globalAlpha = 0.55; ctx.lineCap = 'round';
+        for (let k = 0; k < 3; k++) {
+          ctx.lineWidth = w * (1 - k * 0.28); ctx.globalAlpha = 0.5 - k * 0.12;
+          ctx.beginPath();
+          for (let a = 0; a <= Math.PI * 2.02; a += 0.07) {
+            const rr2 = r * (1 + 0.035 * Math.sin(a * 3 + k + c.seed) + 0.02 * Math.sin(a * 7 + k * 2));
+            const x = cx + Math.cos(a) * rr2, y = cy + Math.sin(a) * rr2;
+            if (a === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
       }
+      const R = W * 0.3, cx = W * 0.66, cy = H * 0.3;
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R * 0.94, 0, Math.PI * 2); ctx.clip();
+      ctx.globalAlpha = 0.9; coverRect(ctx, photo, cx - R, cy - R, R * 2, R * 2); ctx.restore();
+      ring(cx, cy, R, 22 * u);
+      ring(W * 0.2, H * 0.92, W * 0.2, 14 * u);
+      ring(W * 0.4, H * 0.72, W * 0.045, 9 * u);
+      const m = 52 * u, text = oneLine(c.text).toUpperCase();
+      const size = fitSize(ctx, (s) => c.fm(s), text, W - 2 * m, 260 * u, 40 * u);
+      const cyT = H * 0.52;
+      const ink = inkCanvas(W, H, (x) => {
+        const un = installPaint(x, c.mode, c.lw);
+        x.fillStyle = '#000'; x.font = c.fm(size); x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.fillText(text, W / 2, cyT); un();
+      }, { blur: Math.max(3, size / 20), thr: 0.4, color: pal.fg });
+      c.layer(() => {
+        ctx.drawImage(ink, 0, 0);
+        ctx.fillStyle = pal.fg; ctx.textBaseline = 'alphabetic';
+        ctx.font = F.mono(24 * u, 500);
+        const para = c.sub ? c.sub.toUpperCase() : 'ТЕКСТ НА ФОТО · LETTERS-';
+        const lines = wrapWords(ctx, F.mono(24 * u, 500), para, W * 0.4);
+        lines.forEach((ln, i) => drawSpaced(ctx, ln, m, m + 24 * u + i * 34 * u, 1 * u, 'left'));
+        ctx.font = F.mono(22 * u); ctx.globalAlpha = 0.8;
+        drawSpaced(ctx, 'EST.' + (2010 + (c.seed % 15)), W - m, H * 0.62, 2 * u, 'right');
+        drawSpaced(ctx, 'LETTERS-', m, H * 0.62, 2 * u, 'left');
+      });
+    },
+  },
+
+  /* 21. Tile Wall — плитки 2×3: текст и фото-кадры (Panzón) */
+  {
+    id: 'tilewall', name: 'Tile Wall', note: 'Плитки: текст и разные кадры фото', font: 'amatic',
+    positions: [],
+    pals: [
+      { bg: '#f4f1ea', fg: '#0d0d0d' },
+      { bg: '#0d0d0d', fg: '#f4f1ea' },
+      { bg: '#ff3b4a', fg: '#0d0d0d' },
+    ],
+    draw(c) {
+      const { ctx, W, H, u, photo, pal, rng } = c;
+      const cols = 2, rows = 3, tw = W / cols, th = H / rows;
+      const tiles = [['t', 'p'], ['p', 't'], ['m', 'p']];
+      tiles.forEach((row, r) => row.forEach((kind, cI) => {
+        const x = cI * tw, y = r * th;
+        if (kind === 'p') {
+          ctx.save(); ctx.beginPath(); ctx.rect(x, y, tw, th); ctx.clip();
+          coverRect(ctx, photo, x, y, tw, th, rng(), rng(), 1.2 + rng() * 1.2);
+          ctx.restore();
+        } else { ctx.fillStyle = pal.bg; ctx.fillRect(x, y, tw, th); }
+      }));
+      grain(ctx, W, H, 0.05);
+      c.layer(() => {
+        const pad = 36 * u;
+        const L = layoutBlock(ctx, (s) => c.fm(s), oneLine(c.text).toUpperCase(), tw - 2 * pad, 230 * u, 30 * u, 3);
+        const lh = L.size * 1.0;
+        ctx.fillStyle = pal.fg; ctx.font = c.fm(L.size); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        /* текстовая плитка: ряд 2, колонка 2 */
+        L.lines.forEach((ln, i) => ctx.fillText(ln, tw * 1.5 + (i % 2 ? 8 * u : -8 * u), th * 1.5 - (L.lines.length * lh) / 2 + lh * (i + 0.5)));
+        const L0 = layoutBlock(ctx, (s) => c.fm(s), oneLine(c.text).toUpperCase(), tw - 2 * pad, 150 * u, 24 * u, 3);
+        ctx.font = c.fm(L0.size);
+        L0.lines.forEach((ln, i) => ctx.fillText(ln, tw / 2, th * 0.42 - (L0.lines.length * L0.size) / 2 + L0.size * (i + 0.5)));
+        ctx.font = F.mono(20 * u, 500); ctx.textBaseline = 'alphabetic';
+        const para = c.sub ? c.sub.toUpperCase() : 'LETTERS- · TEXT ON PHOTO';
+        const lines = wrapWords(ctx, F.mono(20 * u, 500), para, tw - 2 * pad);
+        lines.forEach((ln, i) => drawSpaced(ctx, ln, tw / 2, th * 2 + th / 2 - ((lines.length - 1) * 30 * u) / 2 + i * 30 * u, 1 * u, 'center'));
+        ctx.font = F.mono(18 * u); ctx.globalAlpha = 0.8;
+        drawSpaced(ctx, 'ZIP CODE ' + (11200 + (c.seed % 90)), tw * 0.5, th * 0.9, 1 * u, 'center');
+      });
     },
   },
 ];
@@ -706,80 +1136,155 @@ export function render(canvas, state, W, styleId = state.styleId) {
   const H = Math.round((W * rh) / rw);
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  const variant = state.variants[style.id] || 0;
-  const mix = state.seed + variant;
-  const seed = (mix * 7919 + hash(style.id)) >>> 0;
+  const id = style.id;
+  const mix = state.seed + ((state.variants || {})[id] || 0);
+  const seed = (mix * 7919 + hash(id)) >>> 0;
   const rng = mulberry32(seed);
-  const pinned = state.colors[style.id];
-  const pals = style.pals;
-  const ci = pinned != null ? pinned % pals.length : mix === 0 ? 0 : (seed >>> 5) % pals.length;
+  const pinned = (state.colors || {})[id];
+  const ci = pinned != null ? pinned % style.pals.length : mix === 0 ? 0 : (seed >>> 5) % style.pals.length;
+  const pal = Object.assign({}, style.pals[ci], (state.custom || {})[id] || {});
+  const fontId = (state.fonts || {})[id] || style.font;
+  const tr = Object.assign({ dx: 0, dy: 0, k: 1, r: 0 }, (state.tr || {})[id] || {});
+  const u = W / 1080;
+  const mode = (state.modes || {})[id] || 'fill';
+  const lw = ((state.strokeW || {})[id] || 4) * u;
   const c = {
-    ctx, W, H, u: W / 1080,
-    photo: state.photo,
+    ctx, W, H, u, photo: state.photo,
     text: (state.text || '').trim() || 'Letters',
     sub: (state.sub || '').trim(),
-    pal: pals[ci], palIndex: ci, rng,
-    pos: state.pos[style.id] || null,
-    scale: state.scales[style.id] || 1,
-    seed: mix,
+    pal, palIndex: ci, rng,
+    pos: ((state.pos || {})[id]) || null,
+    seed: mix, mode, lw,
+    fm: (s, w) => fontCss(fontId, s, fontId === style.font ? w : undefined),
+    layer(fn) {
+      ctx.save();
+      if (tr.dx || tr.dy || tr.k !== 1 || tr.r) {
+        ctx.translate(W / 2 + tr.dx * W, H / 2 + tr.dy * H);
+        ctx.rotate(tr.r); ctx.scale(tr.k, tr.k);
+        ctx.translate(-W / 2, -H / 2);
+      }
+      const un = installPaint(ctx, mode, lw);
+      try { fn(); } finally { un(); ctx.restore(); }
+    },
   };
   ctx.save();
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
   style.draw(c);
   ctx.restore();
-  return { palIndex: ci, pals };
+  return { palIndex: ci, pals: style.pals, pal, fontId };
 }
 
-/* ---------- фото ---------- */
+/* ---------- стили фото ---------- */
+export const LOOKS = [
+  { id: 'orig', label: 'Оригинал' },
+  { id: 'film', label: 'Плёнка' },
+  { id: 'bw', label: 'Ч/Б зерно' },
+  { id: 'xerox', label: 'Ксерокс' },
+  { id: 'flash', label: 'Вспышка' },
+  { id: 'faded', label: 'Матовый' },
+];
+
+export function applyLook(src, look) {
+  if (!src || look === 'orig') return src;
+  const k = Math.min(1, 1400 / Math.max(src.width, src.height));
+  const w = Math.round(src.width * k), h = Math.round(src.height * k);
+  const cv = mk(w, h), x = cv.getContext('2d', { willReadFrequently: true });
+  x.drawImage(src, 0, 0, w, h);
+  const id = x.getImageData(0, 0, w, h), d = id.data;
+  const rng = mulberry32(11), cx = w / 2, cy = h / 2, maxd = Math.hypot(cx, cy);
+  for (let p = 0, i = 0; i < d.length; i += 4, p++) {
+    const px = p % w, py = (p / w) | 0;
+    const t = Math.hypot(px - cx, py - cy) / maxd, t2 = t * t;
+    let r = d[i], g = d[i + 1], b = d[i + 2];
+    const l = 0.299 * r + 0.587 * g + 0.114 * b;
+    const n = rng() - 0.5;
+    if (look === 'film') {
+      const v = 1 - 0.3 * t2;
+      r = ((r - 128) * 1.05 + 128 + 8) * 0.92 + 16 + n * 30; g = ((g - 128) * 1.05 + 128 + 2) * 0.92 + 14 + n * 30; b = ((b - 128) * 1.05 + 128 - 8) * 0.9 + 14 + n * 30;
+      r *= v; g *= v; b *= v;
+    } else if (look === 'bw') {
+      const v = ((l - 128) * 1.35 + 128 + n * 52) * (1 - 0.35 * t2);
+      r = g = b = v;
+    } else if (look === 'xerox') {
+      const v = (l - 125) * 2.3 + 128 + n * 44;
+      r = g = b = v;
+    } else if (look === 'flash') {
+      const v = 1.08 - 0.6 * t2;
+      r = (l + (r - l) * 1.3 - 128) * 1.25 + 138; g = (l + (g - l) * 1.3 - 128) * 1.25 + 138; b = (l + (b - l) * 1.3 - 128) * 1.25 + 138;
+      r = r * v + n * 14; g = g * v + n * 14; b = b * v + n * 14;
+    } else if (look === 'faded') {
+      r = l + (r - l) * 0.5; g = l + (g - l) * 0.5; b = l + (b - l) * 0.5;
+      r = (r - 128) * 0.8 + 128 + 20; g = (g - 128) * 0.8 + 128 + 22; b = (b - 128) * 0.8 + 128 + 30; r += n * 10; g += n * 10; b += n * 10;
+    }
+    d[i] = r; d[i + 1] = g; d[i + 2] = b;
+  }
+  x.putImageData(id, 0, 0);
+  return cv;
+}
+
+/* ---------- фото и фоны ---------- */
+export const RANDOM_PAIRS = [
+  { bg: '#ff3b4a', fg: '#161412' }, { bg: '#f2ea4e', fg: '#23211f' }, { bg: '#1d3cff', fg: '#f2efe8' },
+  { bg: '#d9f24a', fg: '#101010' }, { bg: '#ff8ad8', fg: '#1b2a6b' }, { bg: '#0f3d2e', fg: '#f6e7d0' },
+  { bg: '#f4f1ea', fg: '#c4452b' }, { bg: '#101010', fg: '#ffd84a' }, { bg: '#cfe8ff', fg: '#1a2bff' },
+  { bg: '#ff6a2b', fg: '#fff1de' },
+];
+
+export function makeBackground(kind, color) {
+  const c = mk(1200, 1500), x = c.getContext('2d');
+  x.fillStyle = color; x.fillRect(0, 0, 1200, 1500);
+  if (kind === 'gradient') {
+    const g = x.createLinearGradient(0, 0, 0, 1500);
+    g.addColorStop(0, mixHex(color, '#ffffff', 0.3)); g.addColorStop(1, mixHex(color, '#000000', 0.35));
+    x.fillStyle = g; x.fillRect(0, 0, 1200, 1500);
+  } else if (kind === 'blobs') {
+    const r = mulberry32(5);
+    for (let i = 0; i < 9; i++) {
+      const px = r() * 1200, py = r() * 1500, rad = 250 + r() * 400;
+      const g = x.createRadialGradient(px, py, 0, px, py, rad);
+      const tone = r() > 0.5 ? mixHex(color, '#ffffff', 0.35) : mixHex(color, '#000000', 0.3);
+      g.addColorStop(0, tone + 'cc'); g.addColorStop(1, tone + '00');
+      x.fillStyle = g; x.fillRect(px - rad, py - rad, rad * 2, rad * 2);
+    }
+  }
+  grain(x, 1200, 1500, kind === 'paper' ? 0.2 : 0.1);
+  return c;
+}
+
 export function createPlaceholder() {
-  const c = document.createElement('canvas');
-  c.width = 1200; c.height = 1500;
-  const g = c.getContext('2d');
-  const rnd = mulberry32(7);
+  const c = mk(1200, 1500), g = c.getContext('2d'), rnd = mulberry32(7);
   const bg = g.createLinearGradient(0, 0, 1200, 1500);
   bg.addColorStop(0, '#1f2d2e'); bg.addColorStop(0.55, '#6b5a3c'); bg.addColorStop(1, '#c58b43');
   g.fillStyle = bg; g.fillRect(0, 0, 1200, 1500);
   for (let i = 0; i < 26; i++) {
     const x = rnd() * 1200, y = rnd() * 1500, r = 120 + rnd() * 300;
     const rg = g.createRadialGradient(x, y, 0, x, y, r);
-    const warm = rnd() > 0.5;
-    rg.addColorStop(0, warm ? 'rgba(240,190,110,.28)' : 'rgba(40,70,80,.3)');
-    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    rg.addColorStop(0, rnd() > 0.5 ? 'rgba(240,190,110,.28)' : 'rgba(40,70,80,.3)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2);
   }
-  g.fillStyle = 'rgba(236,229,214,.94)';
-  g.beginPath(); g.ellipse(600, 820, 400, 340, -0.08, 0, Math.PI * 2); g.fill();
-  g.fillStyle = 'rgba(190,176,150,.9)';
-  g.beginPath(); g.ellipse(600, 830, 300, 245, -0.08, 0, Math.PI * 2); g.fill();
-  g.fillStyle = 'rgba(120,96,60,.55)';
-  g.beginPath(); g.ellipse(560, 800, 150, 90, 0.3, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(236,229,214,.94)'; g.beginPath(); g.ellipse(600, 820, 400, 340, -0.08, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(190,176,150,.9)'; g.beginPath(); g.ellipse(600, 830, 300, 245, -0.08, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(120,96,60,.55)'; g.beginPath(); g.ellipse(560, 800, 150, 90, 0.3, 0, Math.PI * 2); g.fill();
   const vg = g.createRadialGradient(600, 750, 300, 600, 750, 1000);
   vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)');
   g.fillStyle = vg; g.fillRect(0, 0, 1200, 1500);
-  for (let i = 0; i < 5000; i++) {
-    g.fillStyle = `rgba(255,255,255,${rnd() * 0.05})`;
-    g.fillRect(rnd() * 1200, rnd() * 1500, 2, 2);
-  }
+  grain(g, 1200, 1500, 0.12);
   return c;
 }
 
 export async function fileToCanvas(file, maxSide = 1800) {
   let src;
-  try {
-    src = await createImageBitmap(file, { imageOrientation: 'from-image' });
-  } catch (e) {
+  try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch (e) {
     src = await new Promise((resolve, reject) => {
-      const url = URL.createObjectURL(file);
-      const img = new Image();
+      const url = URL.createObjectURL(file), img = new Image();
       img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
       img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode')); };
       img.src = url;
     });
   }
   const k = Math.min(1, maxSide / Math.max(src.width, src.height));
-  const c = document.createElement('canvas');
-  c.width = Math.max(1, Math.round(src.width * k));
-  c.height = Math.max(1, Math.round(src.height * k));
+  const c = mk(src.width * k, src.height * k);
   c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
   if (src.close) src.close();
   return c;

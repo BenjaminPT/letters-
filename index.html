@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>letters- — текст на фото</title>
-  <meta name="description" content="Введите текст, загрузите фото — letters- предложит 12 вариантов типографского оформления в стиле современных постеров.">
+  <meta name="description" content="Введите текст, загрузите фото или выберите цвет — letters- предложит 21 вариант типографского оформления в стиле современных постеров.">
   <meta name="theme-color" content="#0e0e0c" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f3f0e8" media="(prefers-color-scheme: light)">
   <meta name="mobile-web-app-capable" content="yes">
@@ -16,7 +16,6 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Unbounded:wght@700&family=Oswald:wght@600;700&family=Playfair+Display:ital,wght@0,500;1,500&family=Caveat:wght@500;700&family=Neucha&family=IBM+Plex+Mono:wght@400;500&family=Montserrat:wght@500;700;800&display=swap">
   <link rel="stylesheet" href="styles.css">
   <script defer src="https://cdn.jsdelivr.net/npm/motion@11.18.2/dist/motion.js"></script>
 </head>
@@ -25,7 +24,7 @@
 
   <header class="top">
     <div class="brand">
-      <span class="mark" aria-hidden="true">L-</span>
+      <img class="mark" src="favicon.svg" alt="" width="40" height="40">
       <h1>letters-</h1>
     </div>
     <button type="button" id="install" class="btn small" hidden>Установить</button>
@@ -66,13 +65,46 @@
           <label class="chip"><input type="radio" name="ratio" value="9:16"><span>9:16</span></label>
         </div>
       </fieldset>
+
+      <fieldset id="look-group">
+        <legend>Стиль фото</legend>
+        <div class="chips">
+          <label class="chip"><input type="radio" name="look" value="orig" checked><span>Оригинал</span></label>
+          <label class="chip"><input type="radio" name="look" value="film"><span>Плёнка</span></label>
+          <label class="chip"><input type="radio" name="look" value="bw"><span>Ч/Б зерно</span></label>
+          <label class="chip"><input type="radio" name="look" value="xerox"><span>Ксерокс</span></label>
+          <label class="chip"><input type="radio" name="look" value="flash"><span>Вспышка</span></label>
+          <label class="chip"><input type="radio" name="look" value="faded"><span>Матовый</span></label>
+        </div>
+      </fieldset>
+
+      <div class="switch-row">
+        <label class="switch"><input type="checkbox" id="nophoto"><span class="track" aria-hidden="true"></span><span>Без фото — цветной фон</span></label>
+      </div>
+
+      <div id="bg-controls" class="bg-controls" hidden>
+        <div class="color-row">
+          <label for="bgcolor">Цвет фона</label>
+          <input type="color" id="bgcolor" value="#ff3b4a">
+          <button type="button" id="bgrandom" class="btn small ghost">Случайный</button>
+        </div>
+        <fieldset>
+          <legend>Фактура</legend>
+          <div class="chips">
+            <label class="chip"><input type="radio" name="bgkind" value="solid" checked><span>Однотонный</span></label>
+            <label class="chip"><input type="radio" name="bgkind" value="paper"><span>Бумага</span></label>
+            <label class="chip"><input type="radio" name="bgkind" value="gradient"><span>Градиент</span></label>
+            <label class="chip"><input type="radio" name="bgkind" value="blobs"><span>Пятна</span></label>
+          </div>
+        </fieldset>
+      </div>
     </section>
 
     <section id="gallery" class="gallery" aria-labelledby="gallery-h" tabindex="-1">
       <div class="gal-head">
         <div>
           <h2 id="gallery-h">Варианты оформления</h2>
-          <p class="hint">Нажмите на вариант, чтобы настроить цвет, положение и размер.</p>
+          <p class="hint">Нажмите на вариант: шрифт, контур, цвета, положение, экспорт.</p>
         </div>
         <button type="button" id="shuffle" class="btn">
           <svg id="shuffle-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>
@@ -105,7 +137,8 @@
 
       <div class="ed-body">
         <div class="ed-stage">
-          <canvas id="ed-canvas" role="img" aria-label="Предпросмотр постера"></canvas>
+          <canvas id="ed-canvas" tabindex="0" role="img" aria-label="Предпросмотр постера"></canvas>
+          <p class="hint stage-hint">Тяните текст пальцем, двумя пальцами — масштаб и поворот. Двойной клик — сброс. Стрелки, + / − и [ ] работают, когда холст в фокусе.</p>
         </div>
 
         <div class="ed-controls">
@@ -114,35 +147,129 @@
             <textarea id="ed-text" rows="2" maxlength="80" autocomplete="off"></textarea>
           </div>
 
-          <div class="ctl" id="ctl-colors">
-            <span class="ctl-label" id="lbl-colors">Цвет</span>
-            <div class="swatches" id="ed-colors" role="group" aria-labelledby="lbl-colors"></div>
+          <div id="ed-tabs" class="tabs" role="tablist" aria-label="Настройки">
+            <button type="button" role="tab" id="tab-font" data-tab="font" aria-selected="true" aria-controls="panel-font">Шрифт</button>
+            <button type="button" role="tab" id="tab-color" data-tab="color" aria-selected="false" tabindex="-1" aria-controls="panel-color">Цвет</button>
+            <button type="button" role="tab" id="tab-pos" data-tab="pos" aria-selected="false" tabindex="-1" aria-controls="panel-pos">Позиция</button>
+            <button type="button" role="tab" id="tab-export" data-tab="export" aria-selected="false" tabindex="-1" aria-controls="panel-export">Экспорт</button>
           </div>
 
-          <div class="ctl" id="ctl-pos">
-            <span class="ctl-label" id="lbl-pos">Положение</span>
-            <div class="seg" id="ed-pos" role="group" aria-labelledby="lbl-pos"></div>
+          <div class="tabpanel" id="panel-font" data-panel="font" role="tabpanel" aria-labelledby="tab-font">
+            <div class="ctl">
+              <span class="ctl-label" id="lbl-mode">Вид текста</span>
+              <div class="seg" id="ed-mode" role="group" aria-labelledby="lbl-mode">
+                <button type="button" data-mode="fill" aria-pressed="true">Заливка</button>
+                <button type="button" data-mode="stroke" aria-pressed="false">Контур</button>
+                <button type="button" data-mode="both" aria-pressed="false">Оба</button>
+              </div>
+            </div>
+            <div class="ctl" id="ctl-stroke" hidden>
+              <label class="ctl-label" for="ed-stroke">Толщина контура <output id="ed-stroke-out" for="ed-stroke">4 px</output></label>
+              <input type="range" id="ed-stroke" min="1" max="16" step="0.5" value="4">
+            </div>
+            <div class="ctl">
+              <span class="ctl-label" id="lbl-font">Шрифт</span>
+              <div class="fonts" id="ed-fonts" role="group" aria-labelledby="lbl-font"></div>
+            </div>
           </div>
 
-          <div class="ctl">
-            <label class="ctl-label" for="ed-scale">Размер <output id="ed-scale-out" for="ed-scale">100%</output></label>
-            <input type="range" id="ed-scale" min="0.6" max="1.4" step="0.05" value="1">
+          <div class="tabpanel" id="panel-color" data-panel="color" role="tabpanel" aria-labelledby="tab-color" hidden>
+            <div class="ctl">
+              <span class="ctl-label" id="lbl-colors">Готовые схемы</span>
+              <div class="swatches" id="ed-colors" role="group" aria-labelledby="lbl-colors"></div>
+            </div>
+            <div class="color-row">
+              <label for="ed-fg">Цвет текста</label>
+              <input type="color" id="ed-fg" value="#ffffff">
+            </div>
+            <div class="color-row" id="ctl-bg">
+              <label for="ed-bg">Цвет фона</label>
+              <input type="color" id="ed-bg" value="#000000">
+            </div>
+            <div class="row-btns">
+              <button type="button" id="ed-random" class="btn ghost">Случайные цвета</button>
+              <button type="button" id="ed-resetcolors" class="btn ghost">Сбросить</button>
+            </div>
           </div>
 
-          <button type="button" id="ed-variant" class="btn ghost">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>
-            Другой вариант этого стиля
-          </button>
+          <div class="tabpanel" id="panel-pos" data-panel="pos" role="tabpanel" aria-labelledby="tab-pos" hidden>
+            <div class="ctl" id="ctl-pos">
+              <span class="ctl-label" id="lbl-pos">Положение</span>
+              <div class="seg" id="ed-pos" role="group" aria-labelledby="lbl-pos"></div>
+            </div>
+            <div class="ctl">
+              <label class="ctl-label" for="ed-scale">Размер <output id="ed-scale-out" for="ed-scale">100%</output></label>
+              <input type="range" id="ed-scale" min="0.3" max="3" step="0.01" value="1">
+            </div>
+            <div class="ctl">
+              <label class="ctl-label" for="ed-rot">Поворот <output id="ed-rot-out" for="ed-rot">0°</output></label>
+              <input type="range" id="ed-rot" min="-180" max="180" step="1" value="0">
+            </div>
+            <div class="nudge" role="group" aria-label="Сдвиг текста кнопками">
+              <button type="button" class="btn small ghost" data-nudge="x:-0.03" aria-label="Влево">←</button>
+              <button type="button" class="btn small ghost" data-nudge="y:-0.03" aria-label="Вверх">↑</button>
+              <button type="button" class="btn small ghost" data-nudge="y:0.03" aria-label="Вниз">↓</button>
+              <button type="button" class="btn small ghost" data-nudge="x:0.03" aria-label="Вправо">→</button>
+              <button type="button" class="btn small ghost" data-nudge="k:0.9" aria-label="Меньше">−</button>
+              <button type="button" class="btn small ghost" data-nudge="k:1.1" aria-label="Больше">+</button>
+            </div>
+            <div class="row-btns">
+              <button type="button" id="ed-reset" class="btn ghost">Сбросить положение</button>
+              <button type="button" id="ed-variant" class="btn ghost">Другой вариант</button>
+            </div>
+          </div>
 
-          <div class="actions">
-            <button type="button" id="ed-save" class="btn primary">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>
-              Сохранить PNG
-            </button>
-            <button type="button" id="ed-share" class="btn" hidden>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
-              Поделиться
-            </button>
+          <div class="tabpanel" id="panel-export" data-panel="export" role="tabpanel" aria-labelledby="tab-export" hidden>
+            <div class="ctl">
+              <span class="ctl-label" id="lbl-fmt">Формат файла</span>
+              <div class="seg" id="ex-fmt" role="group" aria-labelledby="lbl-fmt">
+                <button type="button" data-fmt="png" aria-pressed="true">PNG</button>
+                <button type="button" data-fmt="jpeg" aria-pressed="false">JPEG</button>
+                <button type="button" data-fmt="pdf" aria-pressed="false">PDF печать</button>
+              </div>
+            </div>
+            <div id="ex-img-opts" class="ctl">
+              <label class="ctl-label" for="ex-size">Размер картинки</label>
+              <select id="ex-size">
+                <option value="1080">Обычный — 1080 px по ширине</option>
+                <option value="2160">Крупный — 2160 px</option>
+                <option value="3240">Максимум — 3240 px</option>
+              </select>
+            </div>
+            <div id="ex-pdf-opts" hidden>
+              <div class="ctl">
+                <label class="ctl-label" for="ex-paper">Бумага</label>
+                <select id="ex-paper">
+                  <option value="a4">A4 (210×297 мм)</option>
+                  <option value="a3">A3 (297×420 мм)</option>
+                  <option value="a5">A5 (148×210 мм)</option>
+                  <option value="p10x15">Фото 10×15 см</option>
+                  <option value="p13x18">Фото 13×18 см</option>
+                  <option value="p15x21">Фото 15×21 см</option>
+                  <option value="p20x30">Фото 20×30 см</option>
+                </select>
+              </div>
+              <div class="ctl">
+                <label class="ctl-label" for="ex-fit">Как разместить</label>
+                <select id="ex-fit">
+                  <option value="cover">Во весь лист, лишнее обрезать</option>
+                  <option value="fit">Целиком, с белыми полями 8 мм</option>
+                </select>
+              </div>
+              <label class="check"><input type="checkbox" id="ex-bleed"><span>Добавить вылет 3 мм для типографии</span></label>
+            </div>
+            <p id="ex-info" class="hint" aria-live="polite"></p>
+            <div class="actions">
+              <button type="button" id="ex-save" class="btn primary">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>
+                Скачать
+              </button>
+              <button type="button" id="ex-share" class="btn" hidden>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+                Поделиться / Печать
+              </button>
+            </div>
+            <p class="hint">Цвета в файле — sRGB. Для печати в типографии в CMYK лучше уточнить требования макета у типографии.</p>
           </div>
         </div>
       </div>
