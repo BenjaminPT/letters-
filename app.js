@@ -1,7 +1,7 @@
 import {
   STYLES, RATIOS, FONTS, LOOKS, RANDOM_PAIRS, render, ensureFonts, hasCyrillic,
   createPlaceholder, fileToCanvas, applyLook, makeBackground, trimBars, drawFontSample,
-  makeBlock, newBlockId, splitBlock, mergeBlocks, generateText, captionBlocks, hasPhotoBg, accentKey, paperOf, drawPaperSwatch,
+  makeBlock, newBlockId, splitBlock, mergeBlocks, generateText, captionBlocks, hasPhotoBg, accentKey, paperOf, drawPaperSwatch, BLEND, TEXTURES, makeLayer, onTextureLoad, registerTexture, textureSource,
 } from './render.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -12,7 +12,7 @@ const state = {
   photoOrig: null, photo: null, isSample: true,
   noPhoto: false, bgColor: '#ff3b4a', bgKind: 'solid', look: 'orig',
   text: '', sub: '', ratio: '4:5', seed: 0,
-  variants: {}, colors: {}, pos: {}, fonts: {}, modes: {}, strokeW: {}, tr: {}, custom: {}, words: {}, blocks: {}, tpl: {}, paper: {}, paperAmt: {}, selBlocks: [], selWords: [], globalFont: '', selWord: null, origColor: false, trim: true,
+  variants: {}, colors: {}, pos: {}, fonts: {}, modes: {}, strokeW: {}, tr: {}, custom: {}, words: {}, blocks: {}, tpl: {}, paper: {}, paperAmt: {}, layers: {}, selLayer: null, selBlocks: [], selWords: [], globalFont: '', selWord: null, origColor: false, trim: true,
   styleId: STYLES[0].id,
 };
 
@@ -314,7 +314,7 @@ function renderEditor() {
   $('#ctl-acc').hidden = !ak;
   if (ak) $('#ed-acc').value = isHex(res.pal[ak]) ? res.pal[ak] : '#ffffff';
   $$('#ed-paper button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.p === paperOf(state, s))));
-  const amt = state.paperAmt[s] ?? 70; $('#ed-paper-amt').value = amt; $('#paper-amt-out').textContent = amt; $('#paper-amt-row').hidden = paperOf(state, s) === 0;
+  renderLayers(); const amt = state.paperAmt[s] ?? 70; $('#ed-paper-amt').value = amt; $('#paper-amt-out').textContent = amt; $('#paper-amt-row').hidden = paperOf(state, s) === 0;
   $$('#ed-orig button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.orig === '1') === !!state.origColor)));
 
   /* положение */
@@ -422,10 +422,88 @@ $('#ed-random').addEventListener('click', () => {
   state.custom[s.id] = { fg: p.fg, bg: p.bg, ...(s.flatOk ? { flat: true } : {}) };
   renderEditor(); anim(edCanvas, { opacity: [0.5, 1], scale: [0.98, 1] }, spring);
 });
+
+/* ---------- слои наложения ---------- */
+const layersOf = () => (state.layers[state.styleId] ||= []);
+const curLayer = () => layersOf().find((l) => l.id === state.selLayer) || null;
+let ovlRaf = 0;
+function redrawAll() { cancelAnimationFrame(ovlRaf); ovlRaf = requestAnimationFrame(() => { drawEditor(); renderGrid({ animate: false }); }); }
+onTextureLoad(redrawAll);
+const ICON = {
+  eye: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4M6.3 6.4C3.7 8.1 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4-.9"/></svg>',
+  up: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>',
+  down: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+  del: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+};
+const layerThumb = (L) => { const im = textureSource(L.src); return im ? (im.src || (im.toDataURL ? im.toDataURL('image/jpeg', .5) : '')) : ''; };
+function renderLayers() {
+  const list = $('#layer-list'), L = layersOf();
+  list.textContent = '';
+  [...L].reverse().forEach((l) => {
+    const i = L.indexOf(l), li = document.createElement('li');
+    li.className = 'layer-row'; li.dataset.sel = l.id === state.selLayer ? '1' : '0'; li.dataset.hide = l.hide ? '1' : '0';
+    li.innerHTML = `<button type="button" class="l-pick" aria-pressed="${l.id === state.selLayer}"><img alt="" src="${layerThumb(l)}"><span></span></button>
+      <button type="button" class="l-eye" aria-label="${l.hide ? 'Показать слой' : 'Скрыть слой'}">${l.hide ? ICON.eyeOff : ICON.eye}</button>
+      <button type="button" class="l-up" aria-label="Выше" ${i === L.length - 1 ? 'disabled' : ''}>${ICON.up}</button>
+      <button type="button" class="l-dn" aria-label="Ниже" ${i === 0 ? 'disabled' : ''}>${ICON.down}</button>
+      <button type="button" class="l-del" aria-label="Удалить слой">${ICON.del}</button>`;
+    li.querySelector('.l-pick span').textContent = l.name;
+    li.querySelector('.l-pick').onclick = () => { state.selLayer = l.id; renderLayers(); };
+    li.querySelector('.l-eye').onclick = () => { l.hide = !l.hide; renderLayers(); redrawAll(); };
+    li.querySelector('.l-up').onclick = () => { L.splice(i, 1); L.splice(i + 1, 0, l); renderLayers(); redrawAll(); };
+    li.querySelector('.l-dn').onclick = () => { L.splice(i, 1); L.splice(i - 1, 0, l); renderLayers(); redrawAll(); };
+    li.querySelector('.l-del').onclick = () => { L.splice(i, 1); if (state.selLayer === l.id) state.selLayer = L.length ? L[L.length - 1].id : null; renderLayers(); redrawAll(); };
+    list.append(li);
+  });
+  const cur = curLayer(); $('#layer-ctl').hidden = !cur;
+  if (cur) {
+    $('#l-mode').value = cur.mode;
+    [['op', 'op', '%'], ['scale', 'scale', '%'], ['rot', 'rot', '°'], ['x', 'x', ''], ['y', 'y', '']].forEach(([id, k, u]) => { $('#l-' + id).value = cur[k]; $('#l-' + id + '-o').textContent = cur[k] + u; });
+    $$('#l-fit button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === cur.fit)));
+    $('#l-flip').setAttribute('aria-pressed', String(cur.flip)); $('#l-inv').setAttribute('aria-pressed', String(cur.inv));
+  }
+}
+function addLayer(src, name) { const l = makeLayer(src, name); layersOf().push(l); state.selLayer = l.id; renderLayers(); redrawAll(); }
+function buildTexGrid() {
+  const g = $('#tex-grid');
+  TEXTURES.forEach((t) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tex-opt';
+    b.innerHTML = `<img alt="" src="${t.src}" loading="lazy"><span>${t.label}</span>`;
+    b.onclick = () => addLayer(t.src, t.label);
+    g.append(b);
+  });
+  const up = document.createElement('button'); up.type = 'button'; up.className = 'tex-opt';
+  up.innerHTML = '<span class="tex-plus" aria-hidden="true">+</span><span>Своё фото</span>';
+  up.onclick = () => $('#ovl-file').click();
+  g.append(up);
+  $('#ovl-mode-init')?.remove();
+  $('#l-mode').innerHTML = BLEND.map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+}
+async function loadUserImage(file) {
+  const bmp = await createImageBitmap(file), k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+  const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+  cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+  const key = 'user:' + Math.random().toString(36).slice(2, 9); registerTexture(key, cv);
+  return { key, name: file.name.replace(/\.[^.]+$/, '').slice(0, 24) || 'Фото' };
+}
+$('#ovl-file').addEventListener('change', async (e) => {
+  for (const f of [...e.target.files]) { if (!f.type.startsWith('image/')) continue; try { const r = await loadUserImage(f); addLayer(r.key, r.name); } catch { toast('Не удалось открыть файл'); } }
+  e.target.value = '';
+});
+buildTexGrid();
+const bindL = (id, key, unit = '') => $('#l-' + id).addEventListener('input', (e) => { const l = curLayer(); if (!l) return; l[key] = +e.target.value; $('#l-' + id + '-o').textContent = l[key] + unit; redrawAll(); });
+bindL('op', 'op', '%'); bindL('scale', 'scale', '%'); bindL('rot', 'rot', '°'); bindL('x', 'x'); bindL('y', 'y');
+$('#l-mode').addEventListener('change', (e) => { const l = curLayer(); if (l) { l.mode = e.target.value; redrawAll(); } });
+$$('#l-fit button').forEach((b) => b.addEventListener('click', () => { const l = curLayer(); if (l) { l.fit = b.dataset.f; renderLayers(); redrawAll(); } }));
+$('#l-flip').addEventListener('click', () => { const l = curLayer(); if (l) { l.flip = !l.flip; renderLayers(); redrawAll(); } });
+$('#l-inv').addEventListener('click', () => { const l = curLayer(); if (l) { l.inv = !l.inv; renderLayers(); redrawAll(); } });
+$('#l-all').addEventListener('click', () => { const src = layersOf(); STYLES.forEach((s) => { if (s.id !== state.styleId) state.layers[s.id] = src.map((l) => ({ ...l })); }); toast('Слои применены ко всем шаблонам'); renderGrid({ animate: false }); });
+
 $$('#ed-paper .paper-opt').forEach((b) => drawPaperSwatch(b.querySelector('canvas'), +b.dataset.p));
 let amtRaf = 0;
-$('#ed-paper-amt').addEventListener('input', (e) => { state.paperAmt[state.styleId] = +e.target.value; $('#paper-amt-out').textContent = e.target.value; cancelAnimationFrame(amtRaf); amtRaf = requestAnimationFrame(() => renderGrid({ animate: false })); });
-$('#ed-resetcolors').addEventListener('click', () => { delete state.custom[state.styleId]; delete state.colors[state.styleId]; delete state.paper[state.styleId]; delete state.paperAmt[state.styleId]; renderEditor(); renderGrid(); });
+$('#ed-paper-amt').addEventListener('input', (e) => { state.paperAmt[state.styleId] = +e.target.value; $('#paper-amt-out').textContent = e.target.value; cancelAnimationFrame(amtRaf); amtRaf = requestAnimationFrame(() => { drawEditor(); renderGrid({ animate: false }); }); });
+$('#ed-resetcolors').addEventListener('click', () => { delete state.custom[state.styleId]; delete state.colors[state.styleId]; delete state.paper[state.styleId]; delete state.paperAmt[state.styleId]; delete state.layers[state.styleId]; state.selLayer = null; renderEditor(); renderGrid(); });
 
 /* ---------- положение, размер, поворот: слайдеры + жесты ---------- */
 $('#ed-scale').addEventListener('input', (e) => { setAround(parseFloat(e.target.value)); $('#ed-scale-out').textContent = Math.round(e.target.value * 100) + '%'; scheduleDraw(); });

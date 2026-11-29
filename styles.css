@@ -150,7 +150,7 @@ body.dragging .compose { outline: 2px dashed var(--accent); outline-offset: 2px;
 .tabpanel, .stack { display: grid; gap: var(--s4); align-content: start; }
 .tabpanel[hidden], .stack[hidden] { display: none; }
 
-.tabs { flex: none; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--surface); border-top: 1px solid var(--line); padding: 4px 4px max(4px, env(safe-area-inset-bottom)); }
+.tabs { flex: none; display: grid; grid-template-columns: repeat(6, 1fr); background: var(--surface); border-top: 1px solid var(--line); padding: 4px 4px max(4px, env(safe-area-inset-bottom)); }
 .tabs [role="tab"] { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 56px; border: 0; border-radius: var(--r-m); background: transparent; color: var(--muted); font: 700 11.5px/1.1 var(--font-ui); cursor: pointer; touch-action: manipulation; transition: color var(--t-fast), background var(--t-fast); }
 .tabs [role="tab"][aria-selected="true"] { color: var(--accent); background: var(--surface-2); }
 @media (prefers-color-scheme: light) { .tabs [role="tab"][aria-selected="true"] { color: var(--text); } }
@@ -284,3 +284,24 @@ textarea.b-text { width: 100%; min-height: 64px; border-radius: var(--r-m); bord
 .range-row input { width: 100%; accent-color: var(--accent); min-height: 44px; }
 .range-row output { font-variant-numeric: tabular-nums; text-align: right; }
 @media (prefers-reduced-motion: reduce) { .paper-opt { transition: none; } }
+
+/* v8: наложение */
+.tex-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tex-opt { position: relative; display: grid; gap: 4px; justify-items: center; padding: 5px 5px 7px; min-height: 48px; border: 1.5px solid var(--line, rgba(128,128,128,.28)); border-radius: 12px; background: var(--surface); color: var(--text); font: 600 12px/1.1 var(--font-ui); cursor: pointer; touch-action: manipulation; transition: transform var(--t-fast); }
+.tex-opt img, .tex-opt .tex-plus { width: 100%; aspect-ratio: 3/2; object-fit: cover; border-radius: 7px; display: block; background: var(--bg); }
+.tex-opt .tex-plus { display: grid; place-items: center; font-size: 26px; font-weight: 500; }
+.tex-opt:active { transform: scale(.97); }
+.tex-opt:focus-visible, .layer-row button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.layer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.layer-list:empty::after { content: "—"; color: var(--muted); padding: 8px 2px; }
+.layer-row { display: grid; grid-template-columns: 1fr auto auto auto auto; align-items: center; gap: 2px; padding: 2px 4px 2px 2px; border-radius: 12px; background: var(--surface); border: 1.5px solid transparent; }
+.layer-row[data-sel="1"] { border-color: var(--accent); }
+.layer-row button { min-width: 44px; min-height: 44px; border: 0; background: transparent; color: var(--text); border-radius: 10px; cursor: pointer; display: grid; place-items: center; touch-action: manipulation; }
+.layer-row .l-pick { justify-content: start; display: flex; align-items: center; gap: 10px; padding: 0 6px; font: 600 14px/1.1 var(--font-ui); text-align: left; min-width: 0; }
+.layer-row .l-pick img { width: 44px; height: 32px; object-fit: cover; border-radius: 6px; flex: none; }
+.layer-row .l-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.layer-row[data-hide="1"] .l-pick { opacity: .45; }
+#layer-ctl { display: grid; gap: 10px; margin-top: 8px; }
+#l-fit.seg button { font-size: 13px; }
+.btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+@media (max-width: 380px) { .tabs [role="tab"] { font-size: 10.5px; } }

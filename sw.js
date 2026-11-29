@@ -1,5 +1,5 @@
 /* letters- — сервис-воркер: оболочка работает офлайн, шрифты и Motion кэшируются при первом заходе. */
-const VERSION = 'letters-v8';
+const VERSION = 'letters-v9';
 const SHELL = [
   './',
   'index.html',
@@ -12,6 +12,11 @@ const SHELL = [
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
   'icons/apple-touch-icon.png',
+  'textures/rough.jpg',
+  'textures/scan.jpg',
+  'textures/graphite.jpg',
+  'textures/crease.jpg',
+  'textures/tissue.jpg',
   'glyphs/botch.json',
   'glyphs/blobs.json',
   'glyphs/tallcut.json',

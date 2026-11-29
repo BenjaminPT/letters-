@@ -1955,6 +1955,61 @@ function flatCanvas(w, h, color) {
   x.fillStyle = color; x.fillRect(0, 0, w, h); grain(x, w, h, 0.1);
   return cv;
 }
+
+/* ---------- наложение текстур и своих фото (режимы смешивания как в Photoshop / Figma) ---------- */
+export const BLEND = [
+  ['source-over', 'Обычный'], ['multiply', 'Умножение'], ['screen', 'Экран'], ['overlay', 'Перекрытие'], ['soft-light', 'Мягкий свет'], ['hard-light', 'Жёсткий свет'],
+  ['darken', 'Затемнение'], ['lighten', 'Замена светлым'], ['color-dodge', 'Осветление основы'], ['color-burn', 'Затемнение основы'],
+  ['difference', 'Разница'], ['exclusion', 'Исключение'], ['hue', 'Тон'], ['saturation', 'Насыщенность'], ['color', 'Цветность'], ['luminosity', 'Яркость'],
+];
+export const TEXTURES = [
+  { id: 'rough', src: 'textures/rough.jpg', label: 'Шершавая' },
+  { id: 'scan', src: 'textures/scan.jpg', label: 'Скан' },
+  { id: 'graphite', src: 'textures/graphite.jpg', label: 'Графит' },
+  { id: 'crease', src: 'textures/crease.jpg', label: 'Мятая' },
+  { id: 'tissue', src: 'textures/tissue.jpg', label: 'Калька' },
+];
+const texImgs = new Map(); let texOnLoad = null;
+export function onTextureLoad(fn) { texOnLoad = fn; }
+export function registerTexture(key, img) { texImgs.set(key, img); }
+export function textureSource(key) { return texImgs.get(key) || null; }
+function getTex(src) {
+  if (texImgs.has(src)) return texImgs.get(src);
+  if (src.startsWith('user:')) return null;
+  texImgs.set(src, null);
+  const im = new Image(); im.onload = () => { texImgs.set(src, im); if (texOnLoad) texOnLoad(); }; im.onerror = () => texImgs.delete(src); im.src = src;
+  return null;
+}
+export function makeLayer(src, name) {
+  return { id: 'l' + Math.random().toString(36).slice(2, 8), src, name: name || 'Слой', mode: 'multiply', op: 85, fit: 'cover', scale: 100, x: 0, y: 0, rot: 0, flip: false, inv: false, hide: false };
+}
+export function drawLayers(ctx, W, H, layers) {
+  (layers || []).forEach((L) => {
+    if (L.hide || !(L.op > 0)) return;
+    const img = getTex(L.src); if (!img) return;
+    const iw = img.width || img.naturalWidth, ih = img.height || img.naturalHeight; if (!iw || !ih) return;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+    ctx.globalCompositeOperation = L.mode || 'source-over'; ctx.globalAlpha = Math.max(0, Math.min(1, L.op / 100));
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.translate(W / 2 + (L.x || 0) / 100 * W, H / 2 + (L.y || 0) / 100 * H);
+    ctx.rotate((L.rot || 0) * Math.PI / 180);
+    ctx.scale(L.flip ? -1 : 1, 1);
+    const k = (L.scale || 100) / 100;
+    if (L.inv && 'filter' in ctx) ctx.filter = 'invert(1)';
+    if (L.fit === 'tile') {
+      const t = Math.max(W / 3, 1) * k, sc = t / iw, pat = ctx.createPattern(img, 'repeat');
+      if (pat) { ctx.scale(sc, sc); ctx.fillStyle = pat; const R = Math.hypot(W, H) / sc; ctx.fillRect(-R, -R, R * 2, R * 2); }
+    } else {
+      const base = (L.fit === 'contain' ? Math.min(W / iw, H / ih) : Math.max(W / iw, H / ih)) * k;
+      /* при повороте закрываем весь кадр */
+      const cover = L.fit === 'contain' ? 1 : (L.rot ? 1 + Math.abs(Math.sin(2 * (L.rot || 0) * Math.PI / 180)) * 0.5 : 1);
+      ctx.drawImage(img, -iw * base * cover / 2, -ih * base * cover / 2, iw * base * cover, ih * base * cover);
+    }
+    ctx.restore();
+  });
+}
+
 export function render(canvas, state, W, styleId = state.styleId, opts = {}) {
   const style = STYLES.find((s) => s.id === styleId);
   const [rw, rh] = RATIOS[state.ratio] || RATIOS['4:5'];
@@ -2019,6 +2074,7 @@ export function render(canvas, state, W, styleId = state.styleId, opts = {}) {
   const boxes = [];
   const bl = ((state.blocks || {})[id]) || [];
   bl.forEach((b) => { ctx.save(); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; boxes.push(drawBlock(ctx, b, { W, H, u, pal, fontId })); ctx.restore(); });
+  drawLayers(ctx, W, H, ((state.layers || {})[id]) || []);
   return { palIndex: ci, pals: style.pals, pal, fontId, hits: hits || [], boxes, W, H };
 }
 
