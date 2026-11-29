@@ -261,12 +261,13 @@
               </div>
               <div class="ctl">
                 <span class="ctl-label" id="lbl-paper">Бумага</span>
-                <div class="seg" id="ed-paper" role="group" aria-labelledby="lbl-paper">
-                  <button type="button" data-p="0" aria-pressed="true">Гладкая</button>
-                  <button type="button" data-p="1" aria-pressed="false">Складки</button>
-                  <button type="button" data-p="2" aria-pressed="false">Мятая</button>
-                  <button type="button" data-p="3" aria-pressed="false">Глянец</button>
+                <div class="paper-grid" id="ed-paper" role="group" aria-labelledby="lbl-paper">
+                  <button type="button" class="paper-opt" data-p="0" aria-pressed="true"><canvas width="96" height="64" aria-hidden="true"></canvas><span>Гладкая</span></button>
+                  <button type="button" class="paper-opt" data-p="1" aria-pressed="false"><canvas width="96" height="64" aria-hidden="true"></canvas><span>Складки</span></button>
+                  <button type="button" class="paper-opt" data-p="2" aria-pressed="false"><canvas width="96" height="64" aria-hidden="true"></canvas><span>Мятая</span></button>
+                  <button type="button" class="paper-opt" data-p="3" aria-pressed="false"><canvas width="96" height="64" aria-hidden="true"></canvas><span>Глянец</span></button>
                 </div>
+                <label class="range-row" id="paper-amt-row" for="ed-paper-amt"><span>Сила</span><input type="range" id="ed-paper-amt" min="0" max="100" value="70"><output id="paper-amt-out">70</output></label>
               </div>
               <div class="color-row" id="ctl-bg">
                 <label for="ed-bg">Цвет фона</label>

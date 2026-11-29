@@ -469,60 +469,108 @@ const lorem = (r, n) => { const t = Array.from({ length: n }, () => pick(r, LORE
 function fakeDate(r) { const m = 1 + Math.floor(r() * 12), d = 1 + Math.floor(r() * 24), p = (v) => String(v).padStart(2, '0'); return `${d}.${p(m)} – ${d + 3 + Math.floor(r() * 9)}.${p(m)}`; }
 const subParts = (s) => (s || '').split(/[\n,;·|]+/).map((t) => t.trim()).filter(Boolean);
 
-/* ---------- бумага: мятость, сгибы, глянец, изгиб листа ---------- */
+/* ---------- бумага: карта высот (мятость), сгибы, глянец, изгиб ---------- */
 const texCache = new Map();
+const hash2 = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; h ^= h >>> 16; return (h >>> 0) / 4294967295; };
+const sm = (t) => t * t * (3 - 2 * t);
+function vnoise(x, y, s) {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = sm(x - ix), fy = sm(y - iy);
+  const a = hash2(ix, iy, s), b = hash2(ix + 1, iy, s), c = hash2(ix, iy + 1, s), d = hash2(ix + 1, iy + 1, s);
+  return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+}
+/* мятая бумага: складчатый рельеф (ridged fBm с искажением) освещается сбоку, получается карта светотени 0..255 */
 function crumpleTex(w, h, seed) {
   const key = w + 'x' + h + ':' + seed;
   if (texCache.has(key)) return texCache.get(key);
-  const cv = mk(w, h), x = cv.getContext('2d'), r = mulberry32(seed * 977 + 13), m = Math.min(w, h);
-  x.fillStyle = '#808080'; x.fillRect(0, 0, w, h);
-  for (let i = 0; i < 320; i++) {
-    const cx = r() * w, cy = r() * h, rad = (0.05 + r() * 0.2) * m, n = 3 + Math.floor(r() * 3);
-    x.beginPath();
-    for (let k = 0; k < n; k++) { const a = r() * 6.283, q = rad * (0.4 + r() * 0.8); (k ? x.lineTo : x.moveTo).call(x, cx + Math.cos(a) * q, cy + Math.sin(a) * q); }
-    x.closePath(); const v = r() > 0.5 ? 255 : 0; x.fillStyle = `rgba(${v},${v},${v},${0.04 + r() * 0.11})`; x.fill();
+  const H = new Float32Array(w * h), asp = w / h;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const nx = (x / w) * 3.2 * asp, ny = (y / h) * 3.2;
+    const wx = vnoise(nx * 1.7 + 11, ny * 1.7, seed) - 0.5, wy = vnoise(nx * 1.7, ny * 1.7 + 29, seed + 3) - 0.5;
+    let amp = 1, f = 1, v = 0, tot = 0;
+    for (let o = 0; o < 5; o++) {
+      const n = vnoise((nx + wx * 1.4) * f, (ny + wy * 1.4) * f, seed + o * 17);
+      const ridge = 1 - Math.abs(2 * n - 1);
+      v += ridge * ridge * amp; tot += amp; amp *= 0.52; f *= 2.05;
+    }
+    H[y * w + x] = v / tot;
   }
-  for (let i = 0; i < 70; i++) {
-    let px = r() * w, py = r() * h; const a = r() * 6.283; x.beginPath(); x.moveTo(px, py);
-    for (let k = 0; k < 5; k++) { px += Math.cos(a + (r() - 0.5) * 0.8) * w * 0.07; py += Math.sin(a + (r() - 0.5) * 0.8) * h * 0.07; x.lineTo(px, py); }
-    x.strokeStyle = r() > 0.5 ? 'rgba(255,255,255,.11)' : 'rgba(0,0,0,.1)'; x.lineWidth = 0.5 + r() * 1.0; x.stroke();
+  const cv = mk(w, h), x2 = cv.getContext('2d'), img = x2.createImageData(w, h), d = img.data;
+  const lx = -0.62, ly = -0.78, k = 9.0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, xl = H[y * w + Math.max(0, x - 1)], xr = H[y * w + Math.min(w - 1, x + 1)];
+    const yu = H[Math.max(0, y - 1) * w + x], yd = H[Math.min(h - 1, y + 1) * w + x];
+    const gx = (xr - xl) * 0.5, gy = (yd - yu) * 0.5;
+    const s = 128 + (-(gx * lx + gy * ly) * k * 255) * 0.9 - (H[i] - 0.45) * 38;
+    const g = s < 0 ? 0 : s > 255 ? 255 : s;
+    d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = g; d[i * 4 + 3] = 255;
   }
-  texCache.set(key, cv); if (texCache.size > 12) texCache.delete(texCache.keys().next().value);
+  x2.putImageData(img, 0, 0);
+  texCache.set(key, cv); if (texCache.size > 10) texCache.delete(texCache.keys().next().value);
   return cv;
 }
-/* level: 1 складки, 2 мятая, 3 глянец с изгибом. Область x,y,w,h (по умолчанию весь кадр). */
-function paperFx(ctx, W, H, level, seed, area) {
-  if (!level) return;
+/* волокна бумаги: мелкий шум, не зависящий от размера кадра */
+function fibreTex(seed) {
+  const key = 'f' + seed; if (texCache.has(key)) return texCache.get(key);
+  const n = 256, cv = mk(n, n), x = cv.getContext('2d'), img = x.createImageData(n, n), d = img.data, r = mulberry32(seed * 53 + 1);
+  for (let i = 0; i < n * n; i++) { const v = 128 + (r() - 0.5) * 70 + (vnoise((i % n) / 5, Math.floor(i / n) / 40, seed) - 0.5) * 40; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
+  x.putImageData(img, 0, 0); texCache.set(key, cv); return cv;
+}
+/* level: 1 складки, 2 мятая, 3 глянец с изгибом; amt 0..1 — сила эффекта; area — [x,y,w,h] */
+function paperFx(ctx, W, H, level, seed, area, amt = 0.7) {
+  if (!level || amt <= 0) return;
   const [ax, ay, aw, ah] = area || [0, 0, W, H], u = W / 1080;
   ctx.save(); ctx.beginPath(); ctx.rect(ax, ay, aw, ah); ctx.clip();
-  const q = 0.25, tw = Math.max(64, Math.round(aw * q)), th = Math.max(64, Math.round(ah * q));
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  const q = Math.min(1, 360 / Math.max(aw, ah)), tw = Math.max(48, Math.round(aw * q)), th = Math.max(48, Math.round(ah * q));
   if (level === 2) {
-    const tex = crumpleTex(tw, th, seed); ctx.imageSmoothingQuality = 'high';
-    ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.75; ctx.drawImage(tex, ax, ay, aw, ah);
-    ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = 0.4; ctx.drawImage(tex, ax, ay, aw, ah);
+    const tex = crumpleTex(tw, th, seed);
+    ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = Math.min(1, amt * 0.95); ctx.drawImage(tex, ax, ay, aw, ah);
+    ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = amt * 0.18; ctx.drawImage(tex, ax, ay, aw, ah);
+  } else if (level === 3) {
+    const tex = crumpleTex(Math.max(32, Math.round(tw / 2)), Math.max(32, Math.round(th / 2)), seed + 5);
+    ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = amt * 0.22; ctx.drawImage(tex, ax, ay, aw, ah);
   }
-  /* сгибы листа: вертикальный посередине и горизонтальные по третям */
-  const band = (horizontal, pos, len, str) => {
-    const g = horizontal ? ctx.createLinearGradient(0, pos - 26 * u, 0, pos + 26 * u) : ctx.createLinearGradient(pos - 26 * u, 0, pos + 26 * u, 0);
-    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.42, `rgba(255,255,255,${0.1 * str})`); g.addColorStop(0.5, `rgba(0,0,0,${0.2 * str})`); g.addColorStop(0.58, `rgba(255,255,255,${0.12 * str})`); g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g; ctx.globalCompositeOperation = 'source-over';
-    if (horizontal) ctx.fillRect(ax, pos - 26 * u, aw, 52 * u); else ctx.fillRect(pos - 26 * u, ay, 52 * u, ah);
-  };
+  /* волокна */
+  const ft = fibreTex(seed), pat = ctx.createPattern(ft, 'repeat');
+  if (pat) { ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.12 + amt * 0.16; ctx.fillStyle = pat; ctx.save(); ctx.scale(Math.max(1, u * 1.4), Math.max(1, u * 1.4)); ctx.fillRect(ax / Math.max(1, u * 1.4), ay / Math.max(1, u * 1.4), aw / Math.max(1, u * 1.4), ah / Math.max(1, u * 1.4)); ctx.restore(); }
+  /* сгибы: узкая тёмная складка с мягкими светлыми краями */
   const r = mulberry32(seed * 31 + 5);
-  if (level !== 2 || r() > 0.4) band(false, ax + aw * (0.48 + r() * 0.04), ah, level === 2 ? 0.6 : 1);
-  if (level === 1 || level === 3) { band(true, ay + ah * 0.333, aw, 0.8); band(true, ay + ah * 0.667, aw, 0.8); }
-  /* затемнение краёв: лист слегка выгнут */
+  const band = (horizontal, pos, str, wob) => {
+    const span = 30 * u, steps = 28, len = horizontal ? aw : ah;
+    for (let i = 0; i < steps; i++) {
+      const a = (i / steps) * len, b = ((i + 1) / steps) * len + 1, off = Math.sin(i * 0.9 + wob) * 2.2 * u;
+      const p = pos + off;
+      const g = horizontal ? ctx.createLinearGradient(0, p - span, 0, p + span) : ctx.createLinearGradient(p - span, 0, p + span, 0);
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.40, `rgba(255,255,255,${0.14 * str})`); g.addColorStop(0.485, `rgba(0,0,0,${0.12 * str})`);
+      g.addColorStop(0.5, `rgba(0,0,0,${0.34 * str})`); g.addColorStop(0.515, `rgba(255,255,255,${0.22 * str})`); g.addColorStop(0.62, `rgba(255,255,255,${0.06 * str})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+      if (horizontal) ctx.fillRect(ax + a, p - span, b - a, span * 2); else ctx.fillRect(p - span, ay + a, span * 2, b - a);
+    }
+  };
+  const fs = amt * 1.15;
+  if (level === 1) { band(false, ax + aw * (0.48 + r() * 0.04), fs, r() * 6); band(true, ay + ah * 0.333, fs * 0.9, r() * 6); band(true, ay + ah * 0.667, fs * 0.9, r() * 6); }
+  else if (level === 2) { if (r() > 0.35) band(false, ax + aw * (0.4 + r() * 0.2), fs * 0.55, r() * 6); if (r() > 0.5) band(true, ay + ah * (0.35 + r() * 0.3), fs * 0.5, r() * 6); }
+  else { band(false, ax + aw * (0.49 + r() * 0.02), fs * 0.9, r() * 6); band(true, ay + ah * 0.5, fs * 0.7, r() * 6); }
+  /* выгиб листа: затемнение к краям */
   ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = 1;
-  const vg = ctx.createRadialGradient(ax + aw / 2, ay + ah / 2, Math.min(aw, ah) * 0.35, ax + aw / 2, ay + ah / 2, Math.hypot(aw, ah) * 0.62);
-  vg.addColorStop(0, 'rgba(255,255,255,1)'); vg.addColorStop(1, level === 3 ? 'rgba(150,150,150,1)' : 'rgba(190,190,190,1)');
+  const vg = ctx.createRadialGradient(ax + aw / 2, ay + ah / 2, Math.min(aw, ah) * 0.38, ax + aw / 2, ay + ah / 2, Math.hypot(aw, ah) * 0.6);
+  const e = Math.round(255 - (level === 3 ? 105 : 70) * amt);
+  vg.addColorStop(0, 'rgba(255,255,255,1)'); vg.addColorStop(1, `rgb(${e},${e},${e})`);
   ctx.fillStyle = vg; ctx.fillRect(ax, ay, aw, ah);
   if (level === 3) {
     ctx.globalCompositeOperation = 'soft-light';
     const sg = ctx.createLinearGradient(ax, ay, ax + aw, ay + ah);
-    sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.35, 'rgba(255,255,255,.55)'); sg.addColorStop(0.5, 'rgba(255,255,255,0)'); sg.addColorStop(0.8, 'rgba(0,0,0,.35)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+    sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.3, `rgba(255,255,255,${0.75 * amt})`); sg.addColorStop(0.46, 'rgba(255,255,255,0)'); sg.addColorStop(0.78, `rgba(0,0,0,${0.45 * amt})`); sg.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = sg; ctx.fillRect(ax, ay, aw, ah);
   }
   ctx.restore();
+}
+/* маленький образец поверхности для кнопок выбора */
+export function drawPaperSwatch(cv, level, amt = 0.8) {
+  const w = cv.width, h = cv.height, x = cv.getContext('2d');
+  x.fillStyle = '#ebe8e0'; x.fillRect(0, 0, w, h);
+  paperFx(x, w * 12, h * 12, level, 7, [0, 0, w, h], amt);
+  x.strokeStyle = 'rgba(0,0,0,.18)'; x.strokeRect(0.5, 0.5, w - 1, h - 1);
 }
 /* отдельный листок: тень, бумага, мятость, подвёрнутый уголок и скотч */
 function sheet(ctx, x, y, w, h, o = {}) {
@@ -1966,7 +2014,7 @@ export function render(canvas, state, W, styleId = state.styleId, opts = {}) {
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
   style.draw(c);
   ctx.restore();
-  { const pl = (state.paper || {})[id] != null ? state.paper[id] : style.paper || 0; if (pl) paperFx(ctx, W, H, pl, seed); }
+  { const pl = (state.paper || {})[id] != null ? state.paper[id] : style.paper || 0; if (pl) paperFx(ctx, W, H, pl, seed, null, ((state.paperAmt || {})[id] ?? 70) / 100); }
   /* свои надписи поверх шаблона */
   const boxes = [];
   const bl = ((state.blocks || {})[id]) || [];

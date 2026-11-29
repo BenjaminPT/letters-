@@ -1,7 +1,7 @@
 import {
   STYLES, RATIOS, FONTS, LOOKS, RANDOM_PAIRS, render, ensureFonts, hasCyrillic,
   createPlaceholder, fileToCanvas, applyLook, makeBackground, trimBars, drawFontSample,
-  makeBlock, newBlockId, splitBlock, mergeBlocks, generateText, captionBlocks, hasPhotoBg, accentKey, paperOf,
+  makeBlock, newBlockId, splitBlock, mergeBlocks, generateText, captionBlocks, hasPhotoBg, accentKey, paperOf, drawPaperSwatch,
 } from './render.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -12,7 +12,7 @@ const state = {
   photoOrig: null, photo: null, isSample: true,
   noPhoto: false, bgColor: '#ff3b4a', bgKind: 'solid', look: 'orig',
   text: '', sub: '', ratio: '4:5', seed: 0,
-  variants: {}, colors: {}, pos: {}, fonts: {}, modes: {}, strokeW: {}, tr: {}, custom: {}, words: {}, blocks: {}, tpl: {}, paper: {}, selBlocks: [], selWords: [], globalFont: '', selWord: null, origColor: false, trim: true,
+  variants: {}, colors: {}, pos: {}, fonts: {}, modes: {}, strokeW: {}, tr: {}, custom: {}, words: {}, blocks: {}, tpl: {}, paper: {}, paperAmt: {}, selBlocks: [], selWords: [], globalFont: '', selWord: null, origColor: false, trim: true,
   styleId: STYLES[0].id,
 };
 
@@ -314,6 +314,7 @@ function renderEditor() {
   $('#ctl-acc').hidden = !ak;
   if (ak) $('#ed-acc').value = isHex(res.pal[ak]) ? res.pal[ak] : '#ffffff';
   $$('#ed-paper button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.p === paperOf(state, s))));
+  const amt = state.paperAmt[s] ?? 70; $('#ed-paper-amt').value = amt; $('#paper-amt-out').textContent = amt; $('#paper-amt-row').hidden = paperOf(state, s) === 0;
   $$('#ed-orig button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.orig === '1') === !!state.origColor)));
 
   /* положение */
@@ -421,7 +422,10 @@ $('#ed-random').addEventListener('click', () => {
   state.custom[s.id] = { fg: p.fg, bg: p.bg, ...(s.flatOk ? { flat: true } : {}) };
   renderEditor(); anim(edCanvas, { opacity: [0.5, 1], scale: [0.98, 1] }, spring);
 });
-$('#ed-resetcolors').addEventListener('click', () => { delete state.custom[state.styleId]; delete state.colors[state.styleId]; delete state.paper[state.styleId]; renderEditor(); renderGrid(); });
+$$('#ed-paper .paper-opt').forEach((b) => drawPaperSwatch(b.querySelector('canvas'), +b.dataset.p));
+let amtRaf = 0;
+$('#ed-paper-amt').addEventListener('input', (e) => { state.paperAmt[state.styleId] = +e.target.value; $('#paper-amt-out').textContent = e.target.value; cancelAnimationFrame(amtRaf); amtRaf = requestAnimationFrame(() => renderGrid({ animate: false })); });
+$('#ed-resetcolors').addEventListener('click', () => { delete state.custom[state.styleId]; delete state.colors[state.styleId]; delete state.paper[state.styleId]; delete state.paperAmt[state.styleId]; renderEditor(); renderGrid(); });
 
 /* ---------- положение, размер, поворот: слайдеры + жесты ---------- */
 $('#ed-scale').addEventListener('input', (e) => { setAround(parseFloat(e.target.value)); $('#ed-scale-out').textContent = Math.round(e.target.value * 100) + '%'; scheduleDraw(); });
