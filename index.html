@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>letters- — текст на фото</title>
-  <meta name="description" content="Введите текст, загрузите фото или выберите цвет — letters- предложит 21 вариант типографского оформления в стиле современных постеров.">
-  <meta name="theme-color" content="#0e0e0c" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#f3f0e8" media="(prefers-color-scheme: light)">
+  <meta name="description" content="Введите текст, загрузите фото или выберите цвет — letters- предложит 33 варианта типографского оформления в стиле современных постеров.">
+  <meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f6f5" media="(prefers-color-scheme: light)">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="letters-">
@@ -50,6 +50,7 @@
           <input id="sub" type="text" maxlength="60" placeholder="Подпись: место, дата, цитата" autocomplete="off">
         </div>
       </div>
+      <div class="gen-row"><button type="button" id="gen" class="btn small ghost">Случайный текст</button></div>
       <p id="slot-hint" class="hint">Пример-фон. Выберите своё фото, перетащите файл или вставьте из буфера.</p>
 
       <details class="more" id="more">
@@ -135,10 +136,14 @@
       <div class="ed-body">
         <div class="ed-stage">
           <canvas id="ed-canvas" tabindex="0" role="img" aria-label="Предпросмотр постера"></canvas>
-          <p class="hint stage-hint">Тяните текст, двумя пальцами — размер и поворот. Тап по слову — выбрать его.</p>
+          <p class="hint stage-hint">«Весь текст» двигает шаблон целиком, «По словам» — каждое слово и свои надписи отдельно. Двумя пальцами — размер и поворот.</p>
         </div>
 
         <div class="ed-controls">
+          <div class="stage-bar" id="drag-mode" role="group" aria-label="Что двигать пальцем">
+            <button type="button" data-drag="all" aria-pressed="true">Весь текст</button>
+            <button type="button" data-drag="word" aria-pressed="false">По словам</button>
+          </div>
           <div class="ed-panels">
             <div class="field ed-textfield">
               <label class="sr-only" for="ed-text">Текст</label>
@@ -165,29 +170,68 @@
             </div>
 
             <div class="tabpanel" id="panel-words" data-panel="words" role="tabpanel" aria-labelledby="tab-words" hidden>
-              <p class="hint" id="w-hint">Нажмите на слово на постере или выберите ниже. У слова можно сменить шрифт, цвет, размер. Одинаковые слова меняются вместе. В стилях, где буквы рисуются по одной (круг, кубики), слова не разделяются.</p>
-              <div class="chips" id="w-chips" role="group" aria-label="Слова текста"></div>
-              <div id="w-edit" class="stack" hidden>
-                <div class="ctl">
-                  <label class="ctl-label" for="w-font">Шрифт слова</label>
-                  <select id="w-font"></select>
-                </div>
-                <div class="color-row">
-                  <label for="w-color">Цвет слова</label>
-                  <input type="color" id="w-color" value="#ffffff">
-                  <button type="button" id="w-color-off" class="btn small ghost">Как у текста</button>
-                </div>
-                <div class="ctl">
-                  <label class="ctl-label" for="w-size">Размер слова <output id="w-size-out" for="w-size">100%</output></label>
-                  <input type="range" id="w-size" min="40" max="220" step="5" value="100">
-                </div>
-                <div class="ctl">
-                  <label class="ctl-label" for="w-dy">Сдвиг по вертикали <output id="w-dy-out" for="w-dy">0</output></label>
-                  <input type="range" id="w-dy" min="-50" max="50" step="1" value="0">
-                </div>
-                <div class="row-btns"><button type="button" id="w-reset" class="btn small ghost">Сбросить слово</button></div>
+              <div class="seg" id="tx-mode" role="group" aria-label="Раздел">
+                <button type="button" data-tx="blocks" aria-pressed="true">Свои надписи</button>
+                <button type="button" data-tx="words" aria-pressed="false">Слова шаблона</button>
               </div>
-              <div class="row-btns"><button type="button" id="w-reset-all" class="btn small ghost">Сбросить все слова</button></div>
+
+              <div id="tx-blocks" class="tx-block">
+                <div class="row-btns">
+                  <button type="button" id="b-add" class="btn small">Добавить надпись</button>
+                  <button type="button" id="b-gen" class="btn small ghost">Случайный текст</button>
+                  <button type="button" id="b-caps" class="btn small ghost">Мелкие подписи</button>
+                  <button type="button" id="b-detach" class="btn small ghost">Отделить слова шаблона</button>
+                </div>
+                <label class="check"><input type="checkbox" id="b-multi"><span>Выбрать несколько (двигаются вместе, можно объединить)</span></label>
+                <div class="chips" id="b-chips" role="group" aria-label="Свои надписи"></div>
+                <p class="mini-note" id="b-empty">Пока нет своих надписей. Нажмите «Добавить надпись» и перетащите её пальцем.</p>
+                <div id="b-edit" class="stack" hidden>
+                  <label class="sr-only" for="b-text">Текст надписи</label>
+                  <textarea id="b-text" class="b-text" maxlength="200" rows="2"></textarea>
+                  <div class="ctl"><label class="ctl-label" for="b-font">Шрифт</label><select id="b-font"></select></div>
+                  <div class="ctl"><label class="ctl-label" for="b-size">Размер <output id="b-size-out" for="b-size">10</output></label><input type="range" id="b-size" min="1" max="60" step="0.5" value="10"></div>
+                  <div class="ctl"><label class="ctl-label" for="b-rot">Поворот <output id="b-rot-out" for="b-rot">0°</output></label><input type="range" id="b-rot" min="-180" max="180" step="1" value="0"></div>
+                  <div class="color-row"><label for="b-color">Цвет</label><input type="color" id="b-color" value="#ffffff"><button type="button" id="b-color-off" class="btn small ghost">Как у шаблона</button></div>
+                  <div class="seg" id="b-mode" role="group" aria-label="Вид текста">
+                    <button type="button" data-m="fill" aria-pressed="true">Заливка</button>
+                    <button type="button" data-m="stroke" aria-pressed="false">Контур</button>
+                    <button type="button" data-m="both" aria-pressed="false">Оба</button>
+                  </div>
+                  <div class="ctl"><label class="ctl-label" for="b-sw">Толщина контура <output id="b-sw-out" for="b-sw">4</output></label><input type="range" id="b-sw" min="1" max="16" step="0.5" value="4"></div>
+                  <div class="seg" id="b-align" role="group" aria-label="Выравнивание">
+                    <button type="button" data-a="left" aria-pressed="false">Слева</button>
+                    <button type="button" data-a="center" aria-pressed="true">Центр</button>
+                    <button type="button" data-a="right" aria-pressed="false">Справа</button>
+                  </div>
+                  <div class="ctl"><label class="ctl-label" for="b-sp">Межбуквенный интервал <output id="b-sp-out" for="b-sp">0</output></label><input type="range" id="b-sp" min="-10" max="80" step="1" value="0"></div>
+                  <div class="ctl"><label class="ctl-label" for="b-lh">Межстрочный интервал <output id="b-lh-out" for="b-lh">105</output></label><input type="range" id="b-lh" min="70" max="200" step="5" value="105"></div>
+                  <div class="ctl"><label class="ctl-label" for="b-op">Прозрачность <output id="b-op-out" for="b-op">100</output></label><input type="range" id="b-op" min="10" max="100" step="5" value="100"></div>
+                  <label class="check"><input type="checkbox" id="b-upper"><span>ВСЕ ЗАГЛАВНЫЕ</span></label>
+                  <label class="check"><input type="checkbox" id="b-shadow"><span>Тень</span></label>
+                  <div class="color-row"><label class="check" style="flex:1"><input type="checkbox" id="b-boxon"><span>Плашка под текстом</span></label><input type="color" id="b-box" value="#ffffff" aria-label="Цвет плашки"></div>
+                  <div class="row-btns">
+                    <button type="button" id="b-split" class="btn small ghost">Разбить на слова</button>
+                    <button type="button" id="b-merge" class="btn small ghost">Объединить выбранные</button>
+                    <button type="button" id="b-dup" class="btn small ghost">Дублировать</button>
+                    <button type="button" id="b-del" class="btn small ghost danger">Удалить</button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="tx-words" class="tx-block" hidden>
+                <label class="check"><input type="checkbox" id="tpl-hide"><span>Скрыть текст шаблона (останутся только свои надписи)</span></label>
+                <p class="hint" id="w-hint">Выберите слово на постере или ниже: можно сменить шрифт, цвет, размер, поворот, сдвинуть пальцем в режиме «По словам». Одинаковые слова меняются вместе. В стилях, где буквы рисуются по одной (круг, кубики), слова не разделяются: используйте «Отделить слова шаблона».</p>
+                <div class="chips" id="w-chips" role="group" aria-label="Слова текста"></div>
+                <div id="w-edit" class="stack" hidden>
+                  <div class="ctl"><label class="ctl-label" for="w-font">Шрифт слова</label><select id="w-font"></select></div>
+                  <div class="color-row"><label for="w-color">Цвет слова</label><input type="color" id="w-color" value="#ffffff"><button type="button" id="w-color-off" class="btn small ghost">Как у текста</button></div>
+                  <div class="ctl"><label class="ctl-label" for="w-size">Размер слова <output id="w-size-out" for="w-size">100%</output></label><input type="range" id="w-size" min="40" max="260" step="5" value="100"></div>
+                  <div class="ctl"><label class="ctl-label" for="w-dy">Сдвиг по вертикали <output id="w-dy-out" for="w-dy">0</output></label><input type="range" id="w-dy" min="-50" max="50" step="1" value="0"></div>
+                  <div class="ctl"><label class="ctl-label" for="w-rot">Поворот слова <output id="w-rot-out" for="w-rot">0°</output></label><input type="range" id="w-rot" min="-90" max="90" step="1" value="0"></div>
+                  <div class="row-btns"><button type="button" id="w-reset" class="btn small ghost">Сбросить слово</button></div>
+                </div>
+                <div class="row-btns"><button type="button" id="w-reset-all" class="btn small ghost">Сбросить все слова</button></div>
+              </div>
             </div>
 
             <div class="tabpanel" id="panel-color" data-panel="color" role="tabpanel" aria-labelledby="tab-color" hidden>
@@ -212,6 +256,10 @@
                   <button type="button" data-bgmode="photo" aria-pressed="true">Из фото</button>
                   <button type="button" data-bgmode="flat" aria-pressed="false">Цветной</button>
                 </div>
+              </div>
+              <div class="color-row" id="ctl-acc" hidden>
+                <label for="ed-acc">Акцентный цвет</label>
+                <input type="color" id="ed-acc" value="#ffffff">
               </div>
               <div class="color-row" id="ctl-bg">
                 <label for="ed-bg">Цвет фона</label>

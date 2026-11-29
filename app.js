@@ -1,6 +1,7 @@
 import {
   STYLES, RATIOS, FONTS, LOOKS, RANDOM_PAIRS, render, ensureFonts, hasCyrillic,
   createPlaceholder, fileToCanvas, applyLook, makeBackground, trimBars, drawFontSample,
+  makeBlock, newBlockId, splitBlock, mergeBlocks, generateText, captionBlocks, hasPhotoBg, accentKey,
 } from './render.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -11,7 +12,7 @@ const state = {
   photoOrig: null, photo: null, isSample: true,
   noPhoto: false, bgColor: '#ff3b4a', bgKind: 'solid', look: 'orig',
   text: '', sub: '', ratio: '4:5', seed: 0,
-  variants: {}, colors: {}, pos: {}, fonts: {}, modes: {}, strokeW: {}, tr: {}, custom: {}, words: {}, globalFont: '', selWord: null, origColor: false, trim: true,
+  variants: {}, colors: {}, pos: {}, fonts: {}, modes: {}, strokeW: {}, tr: {}, custom: {}, words: {}, blocks: {}, tpl: {}, selBlocks: [], globalFont: '', selWord: null, origColor: false, trim: true,
   styleId: STYLES[0].id,
 };
 
@@ -242,25 +243,26 @@ let lastTrigger = null, edRaf = 0;
 const curStyle = () => STYLES.find((s) => s.id === state.styleId);
 const fontOf = (id) => state.fonts[id] || state.globalFont || STYLES.find((s) => s.id === id).font;
 const getTr = () => Object.assign({ dx: 0, dy: 0, k: 1, r: 0 }, state.tr[state.styleId] || {});
-function setTr(patch) { state.tr[state.styleId] = Object.assign(getTr(), patch); }
+function setTr(patch) { const t = Object.assign(getTr(), patch); t.dx = clamp(t.dx, -1, 1); t.dy = clamp(t.dy, -1, 1); state.tr[state.styleId] = t; }
 
 function usedFontIds() {
   const ids = new Set(['inter', 'montserrat', 'unbounded', 'rubik', 'oswald', 'playfair', 'caveat', 'neucha', 'plex', 'amatic', 'bubbles', 'puddles', 'wetpaint']);
   if (state.globalFont) ids.add(state.globalFont);
   Object.values(state.fonts).forEach((f) => ids.add(f));
   Object.values(state.words).forEach((m) => Object.values(m).forEach((w) => w.font && ids.add(w.font)));
+  Object.values(state.blocks).forEach((l) => l.forEach((b) => b.font && ids.add(b.font)));
   return [...ids];
 }
 let lastHits = [];
 function drawEditor() {
   const res = render(edCanvas, state, PREVIEW_W, state.styleId, { hits: true });
-  lastHits = res.hits;
-  /* подсветка выбранного слова (только в предпросмотре, в файл не попадает) */
-  if (state.selWord && !panelHiddenWords()) {
-    const x = edCanvas.getContext('2d');
-    x.save(); x.lineWidth = 3; x.strokeStyle = '#d9f24a'; x.setLineDash([10, 7]);
-    lastHits.filter((h) => h.key === state.selWord).forEach((h) => x.strokeRect(h.x0 - 6, h.y0 - 4, h.x1 - h.x0 + 12, h.y1 - h.y0 + 8));
-    x.restore();
+  lastHits = res.hits; lastBoxes = res.boxes || [];
+  /* подсветка выбранного (только в предпросмотре, в файл не попадает) */
+  const x = edCanvas.getContext('2d');
+  const halo = (fn) => { x.save(); x.lineWidth = 5; x.strokeStyle = 'rgba(0,0,0,.55)'; fn(); x.lineWidth = 2; x.strokeStyle = '#ffffff'; x.setLineDash([10, 7]); fn(); x.restore(); };
+  if (!panelHiddenWords()) {
+    if (state.selWord && !$('#tx-words').hidden) lastHits.filter((h) => h.key === state.selWord).forEach((h) => halo(() => x.strokeRect(h.x0 - 6, h.y0 - 4, h.x1 - h.x0 + 12, h.y1 - h.y0 + 8)));
+    if (!$('#tx-blocks').hidden) lastBoxes.filter((b) => state.selBlocks.includes(b.id)).forEach((b) => halo(() => { x.save(); x.translate(b.cx, b.cy); x.rotate(b.r); x.strokeRect(-b.w / 2 - 8, -b.h / 2 - 6, b.w + 16, b.h + 12); x.restore(); }));
   }
   return res;
 }
@@ -281,7 +283,7 @@ function renderEditor() {
 
   /* шрифты */
   renderFontPicker(s, res);
-  renderWords();
+  renderWords(); renderBlocks();
   const mode = state.modes[id] || 'fill';
   $$('#ed-mode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
   $('#ctl-stroke').hidden = mode === 'fill';
@@ -302,11 +304,15 @@ function renderEditor() {
   const isHex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
   const cu = state.custom[id] || {};
   $('#ed-fg').value = isHex(res.pal.fg) ? res.pal.fg : '#ffffff';
-  const flatNow = !!res.pal.flat;
-  $('#ctl-bgmode').hidden = !s.flatOk;
+  const photoBg = hasPhotoBg(s);
+  const flatNow = photoBg && !!(res.pal.flat || (cu.flat && cu.bg));
+  $('#ctl-bgmode').hidden = !photoBg;
   $$('#ed-bgmode button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.bgmode === 'flat') === flatNow)));
-  $('#ctl-bg').hidden = !(s.flatOk ? flatNow : !!res.pal.bg);
+  $('#ctl-bg').hidden = !(photoBg ? flatNow : !!res.pal.bg);
   $('#ed-bg').value = isHex(res.pal.bg) ? res.pal.bg : isHex(cu.bg) ? cu.bg : '#f2ea4e';
+  const ak = accentKey(s);
+  $('#ctl-acc').hidden = !ak;
+  if (ak) $('#ed-acc').value = isHex(res.pal[ak]) ? res.pal[ak] : '#ffffff';
   $$('#ed-orig button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.orig === '1') === !!state.origColor)));
 
   /* положение */
@@ -389,11 +395,13 @@ $('#ed-stroke').addEventListener('change', () => renderGrid());
 function setCustom(patch) {
   const id = state.styleId, s = curStyle();
   const cur = Object.assign({}, state.custom[id] || {}, patch);
-  if (patch.bg && s.flatOk) cur.flat = true;
+  if (patch.bg && hasPhotoBg(s)) cur.flat = true;
   state.custom[id] = cur; scheduleDraw();
 }
 $('#ed-fg').addEventListener('input', (e) => setCustom({ fg: e.target.value }));
 $('#ed-bg').addEventListener('input', (e) => setCustom({ bg: e.target.value }));
+$('#ed-acc').addEventListener('input', (e) => setCustom({ [accentKey(curStyle())]: e.target.value }));
+$('#ed-acc').addEventListener('change', () => { renderEditor(); renderGrid(); });
 $('#ed-fg').addEventListener('change', () => { renderEditor(); renderGrid(); });
 $('#ed-bg').addEventListener('change', () => { renderEditor(); renderGrid(); });
 $$('#ed-orig button').forEach((b) => b.addEventListener('click', () => {
@@ -414,8 +422,8 @@ $('#ed-random').addEventListener('click', () => {
 $('#ed-resetcolors').addEventListener('click', () => { delete state.custom[state.styleId]; delete state.colors[state.styleId]; renderEditor(); renderGrid(); });
 
 /* ---------- положение, размер, поворот: слайдеры + жесты ---------- */
-$('#ed-scale').addEventListener('input', (e) => { setTr({ k: parseFloat(e.target.value) }); $('#ed-scale-out').textContent = Math.round(e.target.value * 100) + '%'; scheduleDraw(); });
-$('#ed-rot').addEventListener('input', (e) => { setTr({ r: (parseFloat(e.target.value) * Math.PI) / 180 }); $('#ed-rot-out').textContent = e.target.value + '°'; scheduleDraw(); });
+$('#ed-scale').addEventListener('input', (e) => { setAround(parseFloat(e.target.value)); $('#ed-scale-out').textContent = Math.round(e.target.value * 100) + '%'; scheduleDraw(); });
+$('#ed-rot').addEventListener('input', (e) => { setAround(null, (parseFloat(e.target.value) * Math.PI) / 180); $('#ed-rot-out').textContent = e.target.value + '°'; scheduleDraw(); });
 $('#ed-scale').addEventListener('change', () => renderGrid());
 $('#ed-rot').addEventListener('change', () => renderGrid());
 $('#ed-reset').addEventListener('click', () => { delete state.tr[state.styleId]; renderEditor(); renderGrid(); anim(edCanvas, { opacity: [0.6, 1] }, { duration: 0.25 }); });
@@ -427,8 +435,7 @@ $('#ed-variant').addEventListener('click', () => {
 });
 
 const ptrs = new Map();
-let tapInfo = null;
-let g = null;
+let tapInfo = null, g = null, obj = null, dragMode = 'all', lastBoxes = [];
 const pt = (e) => {
   const r = edCanvas.getBoundingClientRect();
   return { x: ((e.clientX - r.left) / r.width) * edCanvas.width, y: ((e.clientY - r.top) / r.height) * edCanvas.height };
@@ -447,32 +454,93 @@ function solve(p0, q, k, r) {
   const vx = (p0.x - cx) * k, vy = (p0.y - cy) * k, c = Math.cos(r), s = Math.sin(r);
   return { dx: (q.x - cx - (vx * c - vy * s)) / W, dy: (q.y - cy - (vx * s + vy * c)) / H };
 }
-function startGesture() {
+/* центр текста на экране: слайдеры размера/поворота крутят вокруг него, а не вокруг центра кадра (иначе текст «улетает») */
+function anchorPt() {
+  if (!lastHits.length) return { x: edCanvas.width / 2, y: edCanvas.height / 2 };
+  const x0 = Math.min(...lastHits.map((h) => h.x0)), x1 = Math.max(...lastHits.map((h) => h.x1));
+  const y0 = Math.min(...lastHits.map((h) => h.y0)), y1 = Math.max(...lastHits.map((h) => h.y1));
+  return { x: clamp((x0 + x1) / 2, 0, edCanvas.width), y: clamp((y0 + y1) / 2, 0, edCanvas.height) };
+}
+function setAround(k, r) {
+  const tr = getTr(), a = anchorPt(), p0 = inverseAt(a, tr);
+  const nk = clamp(k == null ? tr.k : k, 0.15, 5), nr = r == null ? tr.r : r;
+  setTr({ ...solve(p0, a, nk, nr), k: nk, r: nr });
+}
+const getB = (id) => (state.blocks[state.styleId] || []).find((b) => b.id === id);
+function hitBlock(p) {
+  for (let i = lastBoxes.length - 1; i >= 0; i--) {
+    const b = lastBoxes[i], dx = p.x - b.cx, dy = p.y - b.cy, c = Math.cos(-b.r), s = Math.sin(-b.r);
+    const lx = dx * c - dy * s, ly = dx * s + dy * c, pad = 12;
+    if (Math.abs(lx) <= b.w / 2 + pad && Math.abs(ly) <= b.h / 2 + pad) return b.id;
+  }
+  return null;
+}
+const hitWord = (p) => [...lastHits].reverse().find((h) => p.x >= h.x0 - 8 && p.x <= h.x1 + 8 && p.y >= h.y0 - 8 && p.y <= h.y1 + 8);
+
+function readObj(o) {
+  if (o.type === 'block') return o.ids.map((id) => { const b = getB(id); return b ? { id, x: b.x, y: b.y, s: b.s, r: b.r || 0 } : null; }).filter(Boolean);
+  const w = wordOv(o.key); return { ox: w.ox || 0, oy: w.oy || 0, k: w.k || 1, rot: w.rot || 0 };
+}
+function snapshot() {
   const ps = [...ptrs.values()];
-  if (!ps.length) { g = null; return; }
-  const tr = getTr(), q = centroid(ps);
+  if (!ps.length) { g = null; obj = null; return; }
+  const q = centroid(ps);
+  if (!obj && ps.length >= 2 && dragMode === 'word' && state.selBlocks.length) obj = { type: 'block', ids: [...state.selBlocks] };
+  if (obj) {
+    obj.q0 = q; obj.snap = readObj(obj); obj.two = ps.length >= 2;
+    if (obj.two) { obj.d0 = Math.hypot(ps[1].x - ps[0].x, ps[1].y - ps[0].y) || 1; obj.a0 = Math.atan2(ps[1].y - ps[0].y, ps[1].x - ps[0].x); }
+    g = null; return;
+  }
+  const tr = getTr();
   g = { p0: inverseAt(q, tr), k: tr.k, r: tr.r, two: ps.length >= 2, d0: 0, a0: 0 };
-  if (g.two) {
-    g.d0 = Math.hypot(ps[1].x - ps[0].x, ps[1].y - ps[0].y) || 1;
-    g.a0 = Math.atan2(ps[1].y - ps[0].y, ps[1].x - ps[0].x);
+  if (g.two) { g.d0 = Math.hypot(ps[1].x - ps[0].x, ps[1].y - ps[0].y) || 1; g.a0 = Math.atan2(ps[1].y - ps[0].y, ps[1].x - ps[0].x); }
+}
+function moveObj(ps) {
+  const q = centroid(ps), dx = q.x - obj.q0.x, dy = q.y - obj.q0.y, W = edCanvas.width, H = edCanvas.height;
+  let ratio = 1, dAng = 0;
+  if (obj.two && ps.length >= 2) { ratio = Math.hypot(ps[1].x - ps[0].x, ps[1].y - ps[0].y) / obj.d0; dAng = Math.atan2(ps[1].y - ps[0].y, ps[1].x - ps[0].x) - obj.a0; }
+  if (obj.type === 'block') {
+    obj.snap.forEach((s) => {
+      const b = getB(s.id); if (!b) return;
+      b.x = clamp(s.x + dx / W, -0.1, 1.1); b.y = clamp(s.y + dy / H, -0.1, 1.1);
+      if (obj.two) { b.s = clamp(s.s * ratio, 0.01, 0.7); if (obj.snap.length === 1) b.r = s.r + dAng; }
+    });
+  } else {
+    const tr = getTr(), c = Math.cos(-tr.r), s = Math.sin(-tr.r);
+    const lx = (dx * c - dy * s) / tr.k, ly = (dx * s + dy * c) / tr.k;
+    setWordOv(obj.key, { ox: obj.snap.ox + lx / W, oy: obj.snap.oy + ly / H, ...(obj.two ? { k: clamp(obj.snap.k * ratio, 0.3, 4), rot: obj.snap.rot + dAng } : {}) });
   }
 }
 function moveGesture() {
+  const ps = [...ptrs.values()];
+  if (obj) { moveObj(ps); scheduleDraw(); return; }
   if (!g) return;
-  const ps = [...ptrs.values()], q = centroid(ps);
+  const q = centroid(ps);
   let k = g.k, r = g.r;
   if (g.two && ps.length >= 2) {
     k = clamp(g.k * (Math.hypot(ps[1].x - ps[0].x, ps[1].y - ps[0].y) / g.d0), 0.15, 5);
     r = g.r + (Math.atan2(ps[1].y - ps[0].y, ps[1].x - ps[0].x) - g.a0);
   }
-  setTr({ ...solve(g.p0, q, k, r), k, r });
+  const s = solve(g.p0, q, k, r);
+  setTr({ dx: clamp(s.dx, -1, 1), dy: clamp(s.dy, -1, 1), k, r });
   scheduleDraw();
 }
 edCanvas.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   edCanvas.setPointerCapture(e.pointerId);
-  tapInfo = ptrs.size === 0 ? { p: pt(e), t: performance.now(), moved: false } : null;
-  ptrs.set(e.pointerId, pt(e)); startGesture();
+  const p = pt(e);
+  if (ptrs.size === 0) {
+    let target = null;
+    const bid = hitBlock(p);
+    if (bid) target = { type: 'block', id: bid, ids: [bid] };
+    else if (dragMode === 'word') { const h = hitWord(p); if (h) target = { type: 'word', key: h.key }; }
+    if (target && target.type === 'block' && state.selBlocks.includes(bid) && state.selBlocks.length > 1) target.ids = [...state.selBlocks];
+    else if (target && target.type === 'block' && !$('#b-multi').checked) { state.selBlocks = [bid]; }
+    if (target && target.type === 'word') { state.selWord = target.key; }
+    obj = target;
+    tapInfo = { p, t: performance.now(), moved: false, target };
+  } else tapInfo = null;
+  ptrs.set(e.pointerId, p); snapshot();
   edCanvas.classList.add('grabbing');
 });
 edCanvas.addEventListener('pointermove', (e) => {
@@ -485,19 +553,34 @@ edCanvas.addEventListener('pointermove', (e) => {
 const endPtr = (e) => {
   if (!ptrs.has(e.pointerId)) return;
   const wasTap = e.type === 'pointerup' && tapInfo && !tapInfo.moved && performance.now() - tapInfo.t < 400 && ptrs.size === 1;
-  ptrs.delete(e.pointerId); startGesture();
-  if (wasTap) { tapInfo = null; edCanvas.classList.remove('grabbing'); if (tapSelect(pt(e))) return; }
-  if (!ptrs.size) { edCanvas.classList.remove('grabbing'); syncAfterGesture(); }
+  const info = tapInfo, p = pt(e);
+  ptrs.delete(e.pointerId);
+  if (!ptrs.size) { obj = null; g = null; } else snapshot();
+  if (wasTap) { tapInfo = null; edCanvas.classList.remove('grabbing'); handleTap(p, info); return; }
+  if (!ptrs.size) { tapInfo = null; edCanvas.classList.remove('grabbing'); syncAfterGesture(); }
 };
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => edCanvas.addEventListener(ev, endPtr));
+function handleTap(p, info) {
+  const t = info && info.target;
+  if (t && t.type === 'block') {
+    if ($('#b-multi').checked) { const i = state.selBlocks.indexOf(t.id); if (i >= 0) state.selBlocks.splice(i, 1); else state.selBlocks.push(t.id); }
+    else state.selBlocks = [t.id];
+    setTx('blocks'); selectTab('words'); renderEditor(); return;
+  }
+  if (t && t.type === 'word') { state.selWord = t.key; setTx('words'); selectTab('words'); renderEditor(); return; }
+  if (tapSelect(p)) return;
+  if (state.selBlocks.length || state.selWord) { state.selBlocks = []; state.selWord = null; renderEditor(); }
+}
 function syncAfterGesture() {
   const tr = getTr();
   $('#ed-scale').value = String(clamp(tr.k, 0.3, 3)); $('#ed-scale-out').textContent = Math.round(tr.k * 100) + '%';
   const deg = Math.round(((tr.r * 180) / Math.PI + 540) % 360 - 180);
   $('#ed-rot').value = String(deg); $('#ed-rot-out').textContent = deg + '°';
+  if (!$('#panel-words').hidden) renderBlocks();
   renderGrid();
 }
 /* колесо мыши с Ctrl/⌘ и щипок на трекпаде (приходит как wheel с ctrlKey) */
+let wheelT = 0;
 edCanvas.addEventListener('wheel', (e) => {
   if (!(e.ctrlKey || e.metaKey)) return;
   e.preventDefault();
@@ -506,33 +589,52 @@ edCanvas.addEventListener('wheel', (e) => {
   setTr({ ...solve(p0, q, k, tr.r), k });
   scheduleDraw(); clearTimeout(wheelT); wheelT = setTimeout(syncAfterGesture, 250);
 }, { passive: false });
-let wheelT = 0;
 edCanvas.addEventListener('dblclick', () => { delete state.tr[state.styleId]; renderEditor(); renderGrid(); });
 /* клавиатура: альтернатива перетаскиванию (WCAG 2.5.7) */
 edCanvas.addEventListener('keydown', (e) => {
-  const tr = getTr(), step = e.shiftKey ? 0.05 : 0.01;
+  const step = e.shiftKey ? 0.05 : 0.01;
+  const sel = dragMode === 'word' ? state.selBlocks.map(getB).filter(Boolean) : [];
   let handled = true;
-  if (e.key === 'ArrowLeft') setTr({ dx: tr.dx - step });
-  else if (e.key === 'ArrowRight') setTr({ dx: tr.dx + step });
-  else if (e.key === 'ArrowUp') setTr({ dy: tr.dy - step });
-  else if (e.key === 'ArrowDown') setTr({ dy: tr.dy + step });
-  else if (e.key === '+' || e.key === '=') setTr({ k: clamp(tr.k * 1.08, 0.15, 5) });
-  else if (e.key === '-' || e.key === '_') setTr({ k: clamp(tr.k / 1.08, 0.15, 5) });
-  else if (e.key === '[') setTr({ r: tr.r - Math.PI / 36 });
-  else if (e.key === ']') setTr({ r: tr.r + Math.PI / 36 });
-  else if (e.key === '0') delete state.tr[state.styleId];
-  else handled = false;
+  if (sel.length) {
+    if (e.key === 'ArrowLeft') sel.forEach((b) => { b.x -= step; });
+    else if (e.key === 'ArrowRight') sel.forEach((b) => { b.x += step; });
+    else if (e.key === 'ArrowUp') sel.forEach((b) => { b.y -= step; });
+    else if (e.key === 'ArrowDown') sel.forEach((b) => { b.y += step; });
+    else if (e.key === '+' || e.key === '=') sel.forEach((b) => { b.s = clamp(b.s * 1.08, 0.01, 0.7); });
+    else if (e.key === '-' || e.key === '_') sel.forEach((b) => { b.s = clamp(b.s / 1.08, 0.01, 0.7); });
+    else if (e.key === '[') sel.forEach((b) => { b.r = (b.r || 0) - Math.PI / 36; });
+    else if (e.key === ']') sel.forEach((b) => { b.r = (b.r || 0) + Math.PI / 36; });
+    else if (e.key === 'Delete' || e.key === 'Backspace') { state.blocks[state.styleId] = state.blocks[state.styleId].filter((b) => !state.selBlocks.includes(b.id)); state.selBlocks = []; renderEditor(); renderGridSoon(); }
+    else handled = false;
+  } else {
+    const tr = getTr();
+    if (e.key === 'ArrowLeft') setTr({ dx: tr.dx - step });
+    else if (e.key === 'ArrowRight') setTr({ dx: tr.dx + step });
+    else if (e.key === 'ArrowUp') setTr({ dy: tr.dy - step });
+    else if (e.key === 'ArrowDown') setTr({ dy: tr.dy + step });
+    else if (e.key === '+' || e.key === '=') setAround(tr.k * 1.08);
+    else if (e.key === '-' || e.key === '_') setAround(tr.k / 1.08);
+    else if (e.key === '[') setAround(null, tr.r - Math.PI / 36);
+    else if (e.key === ']') setAround(null, tr.r + Math.PI / 36);
+    else if (e.key === '0') delete state.tr[state.styleId];
+    else handled = false;
+  }
   if (handled) { e.preventDefault(); e.stopPropagation(); scheduleDraw(); clearTimeout(wheelT); wheelT = setTimeout(syncAfterGesture, 250); }
 });
 $$('[data-nudge]').forEach((b) => b.addEventListener('click', () => {
   const tr = getTr(), [ax, v] = b.dataset.nudge.split(':'), n = parseFloat(v);
   if (ax === 'x') setTr({ dx: tr.dx + n }); else if (ax === 'y') setTr({ dy: tr.dy + n });
-  else if (ax === 'k') setTr({ k: clamp(tr.k * n, 0.15, 5) });
-  else if (ax === 'r') setTr({ r: tr.r + (n * Math.PI) / 180 });
+  else if (ax === 'k') setAround(tr.k * n);
+  else if (ax === 'r') setAround(null, tr.r + (n * Math.PI) / 180);
   scheduleDraw(); clearTimeout(wheelT); wheelT = setTimeout(() => { syncAfterGesture(); renderEditor(); }, 250);
 }));
+$$('#drag-mode button').forEach((b) => b.addEventListener('click', () => {
+  dragMode = b.dataset.drag;
+  $$('#drag-mode button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  scheduleDraw();
+}));
 
-/* ---------- отдельные слова ---------- */
+/* ---------- отдельные слова шаблона ---------- */
 const wKey = (w) => w.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
 function textWords() {
   const seen = new Map();
@@ -543,13 +645,24 @@ const wordOv = (k) => (state.words[state.styleId] || {})[k] || {};
 function setWordOv(k, patch) {
   const m = (state.words[state.styleId] = state.words[state.styleId] || {});
   const o = Object.assign({}, m[k] || {}, patch);
-  Object.keys(o).forEach((key) => { if (o[key] == null || o[key] === '' || (key === 'k' && o[key] === 1) || (key === 'dy' && o[key] === 0)) delete o[key]; });
+  Object.keys(o).forEach((key) => {
+    const v = o[key];
+    if (v == null || v === '' || (key === 'k' && Math.abs(v - 1) < 1e-3) || (['dy', 'ox', 'oy', 'rot'].includes(key) && Math.abs(v) < 1e-4)) delete o[key];
+  });
   if (Object.keys(o).length) m[k] = o; else delete m[k];
   if (!Object.keys(m).length) delete state.words[state.styleId];
 }
 const wFont = $('#w-font');
 wFont.append(new Option('Как у всего текста', ''));
 FONTS.forEach((f) => wFont.append(new Option(f.label + ' — ' + f.kind, f.id)));
+const bFont = $('#b-font');
+bFont.append(new Option('Как у шаблона', ''));
+FONTS.forEach((f) => bFont.append(new Option(f.label + ' — ' + f.kind, f.id)));
+function setTx(name) {
+  $$('#tx-mode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tx === name)));
+  $('#tx-blocks').hidden = name !== 'blocks'; $('#tx-words').hidden = name !== 'words';
+}
+$$('#tx-mode button').forEach((b) => b.addEventListener('click', () => { setTx(b.dataset.tx); scheduleDraw(); }));
 function renderWords() {
   const list = textWords(), box = $('#w-chips');
   if (state.selWord && !list.some(([k]) => k === state.selWord)) state.selWord = null;
@@ -570,8 +683,10 @@ function renderWords() {
     $('#w-color').value = o.color || ($('#ed-fg').value || '#ffffff');
     $('#w-size').value = String(Math.round((o.k || 1) * 100)); $('#w-size-out').textContent = Math.round((o.k || 1) * 100) + '%';
     $('#w-dy').value = String(Math.round((o.dy || 0) * 100)); $('#w-dy-out').textContent = String(Math.round((o.dy || 0) * 100));
+    const deg = Math.round(((o.rot || 0) * 180) / Math.PI); $('#w-rot').value = String(deg); $('#w-rot-out').textContent = deg + '°';
   }
   $('#w-reset-all').hidden = !state.words[state.styleId];
+  $('#tpl-hide').checked = !!(state.tpl[state.styleId] || {}).hide;
 }
 function wordChanged(light) { if (light) scheduleDraw(); else { renderEditor(); } renderGridSoon(); }
 let gridT = 0;
@@ -585,8 +700,138 @@ $('#w-color').addEventListener('input', (e) => { setWordOv(state.selWord, { colo
 $('#w-color-off').addEventListener('click', () => { setWordOv(state.selWord, { color: null }); wordChanged(false); });
 $('#w-size').addEventListener('input', (e) => { const v = +e.target.value / 100; $('#w-size-out').textContent = e.target.value + '%'; setWordOv(state.selWord, { k: v }); wordChanged(true); });
 $('#w-dy').addEventListener('input', (e) => { $('#w-dy-out').textContent = e.target.value; setWordOv(state.selWord, { dy: +e.target.value / 100 }); wordChanged(true); });
+$('#w-rot').addEventListener('input', (e) => { $('#w-rot-out').textContent = e.target.value + '°'; setWordOv(state.selWord, { rot: (+e.target.value * Math.PI) / 180 }); wordChanged(true); });
 $('#w-reset').addEventListener('click', () => { const m = state.words[state.styleId]; if (m) { delete m[state.selWord]; if (!Object.keys(m).length) delete state.words[state.styleId]; } wordChanged(false); });
 $('#w-reset-all').addEventListener('click', () => { delete state.words[state.styleId]; state.selWord = null; wordChanged(false); });
+$('#tpl-hide').addEventListener('change', (e) => {
+  if (e.target.checked) state.tpl[state.styleId] = { hide: true }; else delete state.tpl[state.styleId];
+  renderEditor(); renderGridSoon();
+});
+
+/* ---------- свои надписи ---------- */
+const blocksOf = () => (state.blocks[state.styleId] = state.blocks[state.styleId] || []);
+const selBs = () => state.selBlocks.map(getB).filter(Boolean);
+const blockLabel = (b) => { const t = (b.text || '').replace(/\s+/g, ' ').trim() || '…'; return t.length > 16 ? t.slice(0, 15) + '…' : t; };
+function addBlocks(list, sel = true) {
+  blocksOf().push(...list);
+  if (sel) state.selBlocks = list.map((b) => b.id);
+  setTx('blocks'); selectTab('words');
+  ensureFonts(list.map((b) => b.text).join(' '), list.map((b) => b.font).filter(Boolean)).then(() => { renderEditor(); renderGridSoon(); });
+}
+function patchSel(patch, light = true) {
+  selBs().forEach((b) => Object.assign(b, patch));
+  if (light) { scheduleDraw(); renderGridSoon(); } else { renderEditor(); renderGridSoon(); }
+}
+function renderBlocks() {
+  const list = blocksOf(), box = $('#b-chips');
+  state.selBlocks = state.selBlocks.filter((id) => list.some((b) => b.id === id));
+  box.innerHTML = '';
+  list.forEach((b) => {
+    const el = document.createElement('button');
+    el.type = 'button'; el.className = 'chip-btn'; el.textContent = blockLabel(b);
+    el.setAttribute('aria-pressed', String(state.selBlocks.includes(b.id)));
+    el.addEventListener('click', () => {
+      if ($('#b-multi').checked) { const i = state.selBlocks.indexOf(b.id); if (i >= 0) state.selBlocks.splice(i, 1); else state.selBlocks.push(b.id); }
+      else state.selBlocks = state.selBlocks.length === 1 && state.selBlocks[0] === b.id ? [] : [b.id];
+      renderEditor();
+    });
+    box.append(el);
+  });
+  $('#b-empty').hidden = list.length > 0;
+  const sel = selBs(), ed = $('#b-edit');
+  ed.hidden = !sel.length;
+  $('#b-merge').hidden = sel.length < 2;
+  if (!sel.length) return;
+  const b = sel[0], single = sel.length === 1;
+  $('#b-text').disabled = !single;
+  if (document.activeElement !== $('#b-text')) $('#b-text').value = single ? b.text : sel.map((x) => x.text).join(' / ');
+  bFont.value = b.font || '';
+  $('#b-size').value = String(Math.round(b.s * 1000) / 10); $('#b-size-out').textContent = (Math.round(b.s * 1000) / 10) + '';
+  const deg = Math.round(((b.r || 0) * 180) / Math.PI); $('#b-rot').value = String(((deg + 540) % 360) - 180); $('#b-rot-out').textContent = deg + '°';
+  $('#b-color').value = /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : ($('#ed-fg').value || '#ffffff');
+  $$('#b-mode button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.m === (b.mode || 'fill'))));
+  $('#b-sw').value = String(b.sw || 4); $('#b-sw-out').textContent = String(b.sw || 4);
+  $$('#b-align button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.a === (b.align || 'center'))));
+  $('#b-sp').value = String(Math.round((b.sp || 0) * 100)); $('#b-sp-out').textContent = String(Math.round((b.sp || 0) * 100));
+  $('#b-lh').value = String(Math.round((b.lh || 1.05) * 100)); $('#b-lh-out').textContent = String(Math.round((b.lh || 1.05) * 100));
+  $('#b-op').value = String(Math.round((b.op == null ? 1 : b.op) * 100)); $('#b-op-out').textContent = String(Math.round((b.op == null ? 1 : b.op) * 100));
+  $('#b-upper').checked = !!b.upper; $('#b-shadow').checked = !!b.shadow;
+  $('#b-boxon').checked = !!b.box; if (b.box) $('#b-box').value = b.box;
+  $('#b-split').hidden = !single || !/\s/.test((b.text || '').trim());
+}
+const langNow = () => (/[а-яё]/i.test(state.text + state.sub) ? 'ru' : 'en');
+$('#b-add').addEventListener('click', () => {
+  const b = makeBlock({ text: langNow() === 'ru' ? 'Текст' : 'Text', font: '' });
+  addBlocks([b]); const t = $('#b-text'); t.focus(); t.select();
+});
+$('#b-gen').addEventListener('click', () => {
+  const r = generateText('auto', state.text + state.sub);
+  addBlocks([makeBlock({ text: r.text, y: 0.4, s: 0.1 }), makeBlock({ text: r.sub, y: 0.62, s: 0.034, font: 'inter' })]);
+});
+$('#b-caps').addEventListener('click', () => addBlocks(captionBlocks(langNow(), 'inter')));
+$('#b-multi').addEventListener('change', () => renderBlocks());
+$('#b-text').addEventListener('input', (e) => { const b = selBs()[0]; if (b && state.selBlocks.length === 1) { b.text = e.target.value; $('#b-split').hidden = !/\s/.test(b.text.trim()); ensureFonts(b.text, [b.font].filter(Boolean)).then(scheduleDraw); scheduleDraw(); renderGridSoon(); const chip = $$('#b-chips .chip-btn')[blocksOf().indexOf(b)]; if (chip) chip.textContent = blockLabel(b); } });
+bFont.addEventListener('change', async () => { if (bFont.value) await ensureFonts(selBs().map((b) => b.text).join(' '), [bFont.value]); patchSel({ font: bFont.value }, false); });
+$('#b-size').addEventListener('input', (e) => { $('#b-size-out').textContent = e.target.value; patchSel({ s: parseFloat(e.target.value) / 100 }); });
+$('#b-rot').addEventListener('input', (e) => { $('#b-rot-out').textContent = e.target.value + '°'; patchSel({ r: (parseFloat(e.target.value) * Math.PI) / 180 }); });
+$('#b-color').addEventListener('input', (e) => patchSel({ color: e.target.value }));
+$('#b-color-off').addEventListener('click', () => patchSel({ color: '' }, false));
+$$('#b-mode button').forEach((x) => x.addEventListener('click', () => patchSel({ mode: x.dataset.m }, false)));
+$('#b-sw').addEventListener('input', (e) => { $('#b-sw-out').textContent = e.target.value; patchSel({ sw: parseFloat(e.target.value) }); });
+$$('#b-align button').forEach((x) => x.addEventListener('click', () => patchSel({ align: x.dataset.a }, false)));
+$('#b-sp').addEventListener('input', (e) => { $('#b-sp-out').textContent = e.target.value; patchSel({ sp: parseFloat(e.target.value) / 100 }); });
+$('#b-lh').addEventListener('input', (e) => { $('#b-lh-out').textContent = e.target.value; patchSel({ lh: parseFloat(e.target.value) / 100 }); });
+$('#b-op').addEventListener('input', (e) => { $('#b-op-out').textContent = e.target.value; patchSel({ op: parseFloat(e.target.value) / 100 }); });
+$('#b-upper').addEventListener('change', (e) => patchSel({ upper: e.target.checked }, false));
+$('#b-shadow').addEventListener('change', (e) => patchSel({ shadow: e.target.checked }, false));
+$('#b-boxon').addEventListener('change', (e) => patchSel({ box: e.target.checked ? $('#b-box').value : '' }, false));
+$('#b-box').addEventListener('input', (e) => { $('#b-boxon').checked = true; patchSel({ box: e.target.value }); });
+$('#b-dup').addEventListener('click', () => {
+  const copies = selBs().map((b) => Object.assign({}, b, { id: newBlockId(), x: clamp(b.x + 0.04, 0, 1), y: clamp(b.y + 0.04, 0, 1) }));
+  if (copies.length) addBlocks(copies);
+});
+$('#b-del').addEventListener('click', () => {
+  state.blocks[state.styleId] = blocksOf().filter((b) => !state.selBlocks.includes(b.id));
+  state.selBlocks = []; renderEditor(); renderGridSoon();
+});
+$('#b-split').addEventListener('click', () => {
+  const b = selBs()[0]; if (!b) return;
+  const parts = splitBlock(b, edCanvas.width, edCanvas.height, fontOf(state.styleId));
+  state.blocks[state.styleId] = blocksOf().filter((x) => x.id !== b.id).concat(parts);
+  state.selBlocks = []; $('#b-multi').checked = false; dragModeSet('word'); renderEditor(); renderGridSoon(); toast('Каждое слово теперь двигается отдельно');
+});
+$('#b-merge').addEventListener('click', () => {
+  const sel = selBs(); if (sel.length < 2) return;
+  const m = mergeBlocks(sel);
+  state.blocks[state.styleId] = blocksOf().filter((x) => !state.selBlocks.includes(x.id)).concat([m]);
+  state.selBlocks = [m.id]; $('#b-multi').checked = false; renderEditor(); renderGridSoon(); toast('Слова объединены в одну надпись');
+});
+/* превратить слова шаблона в свои надписи на тех же местах, чтобы двигать каждое отдельно */
+$('#b-detach').addEventListener('click', () => {
+  const id = state.styleId, W = edCanvas.width, H = edCanvas.height, tr = getTr();
+  let blocks = [];
+  const hits = lastHits.filter((h) => h.text && h.text.trim());
+  if (hits.length) {
+    blocks = hits.slice(0, 40).map((h) => makeBlock({ text: h.text, x: (h.x0 + h.x1) / 2 / W, y: (h.y0 + h.y1) / 2 / H, s: clamp((h.y1 - h.y0) / 1.1 / W, 0.012, 0.5), r: tr.r }));
+  } else {
+    const lines = (state.text || 'Letters').split('\n').filter(Boolean);
+    lines.forEach((ln, i) => blocks.push(makeBlock({ text: ln, x: 0.5, y: 0.4 + i * 0.12, s: 0.1 })));
+    if (state.sub) blocks.push(makeBlock({ text: state.sub, x: 0.5, y: 0.85, s: 0.03, font: 'inter' }));
+  }
+  state.tpl[id] = { hide: true };
+  addBlocks(blocks, false); $('#b-multi').checked = false; dragModeSet('word');
+  toast('Слова отделены: двигайте каждое пальцем');
+});
+function dragModeSet(m) { dragMode = m; $$('#drag-mode button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.drag === m))); }
+
+/* генератор случайного текста */
+function randomText() {
+  const r = generateText('auto', state.text + state.sub);
+  state.text = r.text; state.sub = r.sub;
+  textEl.value = r.text; subEl.value = r.sub; edText.value = r.text; savePrefs();
+  ensureFonts(r.text + r.sub, usedFontIds()).then(() => { renderGrid({ animate: false }); if (!editor.hidden) renderEditor(); });
+}
+$('#gen').addEventListener('click', randomText);
 
 /* шрифт для всех стилей */
 const gf = $('#global-font');
@@ -598,11 +843,11 @@ gf.addEventListener('change', async () => {
   renderGrid({ animate: false });
 });
 
-/* тап по слову на постере выбирает его */
+/* тап по слову шаблона выбирает его */
 function tapSelect(p) {
-  const hit = [...lastHits].reverse().find((h) => p.x >= h.x0 - 8 && p.x <= h.x1 + 8 && p.y >= h.y0 - 8 && p.y <= h.y1 + 8);
+  const hit = hitWord(p);
   if (!hit) return false;
-  state.selWord = hit.key; selectTab('words'); renderEditor();
+  state.selWord = hit.key; setTx('words'); selectTab('words'); renderEditor();
   return true;
 }
 
@@ -615,7 +860,7 @@ function selectTab(name, focus = false) {
     if (on && p.hidden) { p.hidden = false; anim(p, { opacity: [0, 1], y: [8, 0] }, { duration: 0.22 }); }
     else p.hidden = !on;
   });
-  if (name === 'words') { ensureFonts(state.text + state.sub, FONTS.map((f) => f.id)); scheduleDraw(); }
+  if (name === 'words') { ensureFonts(state.text + state.sub + state.text, FONTS.map((f) => f.id)); scheduleDraw(); }
   if (name === 'font') { ensureFonts(state.text + state.sub, FONTS.map((f) => f.id)).then(markCyrillic); }
   if (name === 'export') updateExportInfo();
 }
@@ -628,7 +873,7 @@ tabs.forEach((t, i) => {
 });
 
 async function openEditor(id, trigger) {
-  state.styleId = id; lastTrigger = trigger || null;
+  state.styleId = id; lastTrigger = trigger || null; state.selBlocks = []; state.selWord = null;
   await ensureFonts(state.text + state.sub, [fontOf(id)]);
   renderEditor(); selectTab('font');
   editor.hidden = false;
@@ -649,7 +894,7 @@ async function closeEditor() {
 }
 function stepStyle(dir) {
   const i = STYLES.findIndex((s) => s.id === state.styleId);
-  state.styleId = STYLES[(i + dir + STYLES.length) % STYLES.length].id;
+  state.styleId = STYLES[(i + dir + STYLES.length) % STYLES.length].id; state.selBlocks = []; state.selWord = null;
   ensureFonts(state.text + state.sub, [fontOf(state.styleId)]).then(() => {
     renderEditor(); anim(edCanvas, { opacity: [0, 1], x: [dir * 28, 0] }, { duration: 0.28 });
   });
@@ -830,4 +1075,4 @@ if (window.matchMedia('(min-width: 900px)').matches) $('#more').open = true;
 syncBgUi();
 buildGrid();
 rebuildPhoto();
-window.__letters = { state, renderGrid, openEditor };
+window.__letters = { state, renderGrid, openEditor, renderEditor };

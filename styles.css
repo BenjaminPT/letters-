@@ -1,16 +1,16 @@
 /* letters- — интерфейс. Токены → компоненты → редактор. Mobile-first. */
 
 :root {
-  --bg: #0d0d0b;
-  --surface: #161613;
-  --surface-2: #1f1e1a;
-  --line: #2e2c26;
-  --text: #f2efe8;
-  --muted: #9d998b;
-  --accent: #d9f24a;
-  --on-accent: #10110a;
-  --focus: #d9f24a;
-  --danger: #ff7a6b;
+  --bg: #0f0f0f;
+  --surface: #181818;
+  --surface-2: #232323;
+  --line: #2e2e2e;
+  --text: #f4f4f2;
+  --muted: #a3a3a0;
+  --accent: #f4f4f2;
+  --on-accent: #111111;
+  --focus: #ffffff;
+  --danger: #ff8a7a;
 
   --r-s: 10px; --r-m: 14px; --r-l: 22px;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
@@ -24,9 +24,9 @@
 
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #f3f0e8; --surface: #ffffff; --surface-2: #ebe7dc; --line: #dcd6c6;
-    --text: #12120f; --muted: #5b5749; --accent: #12120f; --on-accent: #d9f24a;
-    --focus: #12120f; --danger: #b3261e; color-scheme: light;
+    --bg: #f6f6f5; --surface: #ffffff; --surface-2: #ececea; --line: #dcdcda;
+    --text: #111111; --muted: #5c5c5a; --accent: #111111; --on-accent: #ffffff;
+    --focus: #111111; --danger: #b3261e; color-scheme: light;
   }
 }
 
@@ -238,3 +238,16 @@ select { width: 100%; min-height: 48px; padding: 0 14px; border-radius: var(--r-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* ---- v6: нейтральная палитра, блоки текста, панель перетаскивания ---- */
+.stage-bar { flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--surface); padding: 4px; margin: var(--s2) var(--s4) 0; border-radius: 999px; }
+.stage-bar button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--text); font: 700 13px/1 var(--font-ui); cursor: pointer; touch-action: manipulation; }
+.stage-bar button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.gen-row { display: flex; gap: var(--s2); flex-wrap: wrap; }
+.gen-row .btn { flex: 1 1 auto; }
+.tx-block { display: grid; gap: var(--s4); }
+.chip-btn.multi { box-shadow: 0 0 0 2px var(--text) inset; }
+textarea.b-text { width: 100%; min-height: 64px; border-radius: var(--r-m); border: 1px solid var(--line); background: var(--surface); color: var(--text); font: 600 16px/1.35 var(--font-ui); padding: 10px 12px; resize: vertical; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+.mini-note { font-size: 12.5px; color: var(--muted); }
+.btn.danger { color: var(--danger); }
