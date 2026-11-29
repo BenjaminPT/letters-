@@ -313,8 +313,7 @@ function renderEditor() {
   const ak = accentKey(s);
   $('#ctl-acc').hidden = !ak;
   if (ak) $('#ed-acc').value = isHex(res.pal[ak]) ? res.pal[ak] : '#ffffff';
-  $$('#ed-paper button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.p === paperOf(state, s))));
-  renderLayers(); const amt = state.paperAmt[s] ?? 70; $('#ed-paper-amt').value = amt; $('#paper-amt-out').textContent = amt; $('#paper-amt-row').hidden = paperOf(state, s) === 0;
+  renderLayers(); 
   $$('#ed-orig button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.orig === '1') === !!state.origColor)));
 
   /* положение */
@@ -415,7 +414,6 @@ $$('#ed-bgmode button').forEach((b) => b.addEventListener('click', () => {
   if (b.dataset.bgmode === 'flat') { cur.flat = true; cur.bg = /^#[0-9a-f]{6}$/i.test(cur.bg || '') ? cur.bg : $('#ed-bg').value; } else cur.flat = false;
   state.custom[id] = cur; renderEditor(); renderGrid({ animate: false });
 }));
-$$('#ed-paper button').forEach((b) => b.addEventListener('click', () => { state.paper[state.styleId] = +b.dataset.p; renderEditor(); renderGrid({ animate: false }); }));
 $('#ed-random').addEventListener('click', () => {
   const p = RANDOM_PAIRS[Math.floor(Math.random() * RANDOM_PAIRS.length)];
   const s = curStyle();
@@ -500,10 +498,7 @@ $('#l-flip').addEventListener('click', () => { const l = curLayer(); if (l) { l.
 $('#l-inv').addEventListener('click', () => { const l = curLayer(); if (l) { l.inv = !l.inv; renderLayers(); redrawAll(); } });
 $('#l-all').addEventListener('click', () => { const src = layersOf(); STYLES.forEach((s) => { if (s.id !== state.styleId) state.layers[s.id] = src.map((l) => ({ ...l })); }); toast('Слои применены ко всем шаблонам'); renderGrid({ animate: false }); });
 
-$$('#ed-paper .paper-opt').forEach((b) => drawPaperSwatch(b.querySelector('canvas'), +b.dataset.p));
-let amtRaf = 0;
-$('#ed-paper-amt').addEventListener('input', (e) => { state.paperAmt[state.styleId] = +e.target.value; $('#paper-amt-out').textContent = e.target.value; cancelAnimationFrame(amtRaf); amtRaf = requestAnimationFrame(() => { drawEditor(); renderGrid({ animate: false }); }); });
-$('#ed-resetcolors').addEventListener('click', () => { delete state.custom[state.styleId]; delete state.colors[state.styleId]; delete state.paper[state.styleId]; delete state.paperAmt[state.styleId]; delete state.layers[state.styleId]; state.selLayer = null; renderEditor(); renderGrid(); });
+$('#ed-resetcolors').addEventListener('click', () => { delete state.custom[state.styleId]; delete state.colors[state.styleId]; delete state.layers[state.styleId]; state.selLayer = null; renderEditor(); renderGrid(); });
 
 /* ---------- положение, размер, поворот: слайдеры + жесты ---------- */
 $('#ed-scale').addEventListener('input', (e) => { setAround(parseFloat(e.target.value)); $('#ed-scale-out').textContent = Math.round(e.target.value * 100) + '%'; scheduleDraw(); });

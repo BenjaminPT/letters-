@@ -2069,7 +2069,6 @@ export function render(canvas, state, W, styleId = state.styleId, opts = {}) {
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
   style.draw(c);
   ctx.restore();
-  { const pl = (state.paper || {})[id] != null ? state.paper[id] : style.paper || 0; if (pl) paperFx(ctx, W, H, pl, seed, null, ((state.paperAmt || {})[id] ?? 70) / 100); }
   /* свои надписи поверх шаблона */
   const boxes = [];
   const bl = ((state.blocks || {})[id]) || [];
