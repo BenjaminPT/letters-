@@ -251,3 +251,23 @@ textarea.b-text { width: 100%; min-height: 64px; border-radius: var(--r-m); bord
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
 .mini-note { font-size: 12.5px; color: var(--muted); }
 .btn.danger { color: var(--danger); }
+
+/* ---- v7: весь экран, без поясняющих текстов ---- */
+.hint, .ed-name .hint, .card .name small, .switch small { display: none !important; }
+@media (min-width: 900px) {
+  .top { max-width: none; padding: var(--s3) var(--s5); }
+  .layout { max-width: none; padding: 0 var(--s5) var(--s6); grid-template-columns: minmax(340px, 400px) minmax(0, 1fr); gap: var(--s5); }
+  .compose { max-height: calc(100dvh - 88px); overflow-y: auto; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(clamp(190px, 15vw, 280px), 1fr)); gap: var(--s4); }
+}
+@media (min-width: 900px) and (min-height: 700px) {
+  .editor { background: var(--bg); display: block; padding: 0; }
+  .ed-sheet { height: 100dvh; width: 100%; max-width: none; margin: 0; border-radius: 0; border: 0; }
+}
+@media (min-width: 1000px), (orientation: landscape) and (min-width: 700px) {
+  .ed-sheet { max-width: none; }
+  .ed-controls { flex: 0 0 clamp(380px, 30vw, 560px); }
+  #ed-canvas { max-height: calc(100dvh - 90px); }
+  .ed-stage { background: var(--surface-2); }
+}
+.chip-btn[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 2px; }

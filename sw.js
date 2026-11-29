@@ -1,5 +1,5 @@
 /* letters- — сервис-воркер: оболочка работает офлайн, шрифты и Motion кэшируются при первом заходе. */
-const VERSION = 'letters-v6';
+const VERSION = 'letters-v7';
 const SHELL = [
   './',
   'index.html',

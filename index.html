@@ -51,7 +51,7 @@
         </div>
       </div>
       <div class="gen-row"><button type="button" id="gen" class="btn small ghost">Случайный текст</button></div>
-      <p id="slot-hint" class="hint">Пример-фон. Выберите своё фото, перетащите файл или вставьте из буфера.</p>
+      <p id="slot-hint" class="sr-only"></p>
 
       <details class="more" id="more">
         <summary>Настройки</summary>
@@ -83,8 +83,8 @@
             <select id="global-font"><option value="">Авто — свой у каждого стиля</option></select>
           </div>
 
-          <label class="switch"><input type="checkbox" id="origcolor"><span class="track" aria-hidden="true"></span><span>Оригинальные цвета фото<small>без тонировки и затемнения от стиля</small></span></label>
-          <label class="switch"><input type="checkbox" id="trimbars" checked><span class="track" aria-hidden="true"></span><span>Убирать чёрные поля у фото<small>скриншоты сторис и т. п.</small></span></label>
+          <label class="switch"><input type="checkbox" id="origcolor"><span class="track" aria-hidden="true"></span><span>Оригинальные цвета фото</span></label>
+          <label class="switch"><input type="checkbox" id="trimbars" checked><span class="track" aria-hidden="true"></span><span>Убирать чёрные поля у фото</span></label>
           <label class="switch"><input type="checkbox" id="nophoto"><span class="track" aria-hidden="true"></span><span>Без фото — цветной фон</span></label>
 
           <div id="bg-controls" class="bg-controls" hidden>
@@ -136,7 +136,6 @@
       <div class="ed-body">
         <div class="ed-stage">
           <canvas id="ed-canvas" tabindex="0" role="img" aria-label="Предпросмотр постера"></canvas>
-          <p class="hint stage-hint">«Весь текст» двигает шаблон целиком, «По словам» — каждое слово и свои надписи отдельно. Двумя пальцами — размер и поворот.</p>
         </div>
 
         <div class="ed-controls">
@@ -175,16 +174,16 @@
                 <button type="button" data-tx="words" aria-pressed="false">Слова шаблона</button>
               </div>
 
+              <label class="check"><input type="checkbox" id="b-multi"><span>Несколько</span></label>
               <div id="tx-blocks" class="tx-block">
                 <div class="row-btns">
                   <button type="button" id="b-add" class="btn small">Добавить надпись</button>
                   <button type="button" id="b-gen" class="btn small ghost">Случайный текст</button>
                   <button type="button" id="b-caps" class="btn small ghost">Мелкие подписи</button>
-                  <button type="button" id="b-detach" class="btn small ghost">Отделить слова шаблона</button>
+                  <button type="button" id="b-detach" class="btn small ghost">Разделить слова</button>
                 </div>
-                <label class="check"><input type="checkbox" id="b-multi"><span>Выбрать несколько (двигаются вместе, можно объединить)</span></label>
                 <div class="chips" id="b-chips" role="group" aria-label="Свои надписи"></div>
-                <p class="mini-note" id="b-empty">Пока нет своих надписей. Нажмите «Добавить надпись» и перетащите её пальцем.</p>
+                <p class="sr-only" id="b-empty"></p>
                 <div id="b-edit" class="stack" hidden>
                   <label class="sr-only" for="b-text">Текст надписи</label>
                   <textarea id="b-text" class="b-text" maxlength="200" rows="2"></textarea>
@@ -219,8 +218,7 @@
               </div>
 
               <div id="tx-words" class="tx-block" hidden>
-                <label class="check"><input type="checkbox" id="tpl-hide"><span>Скрыть текст шаблона (останутся только свои надписи)</span></label>
-                <p class="hint" id="w-hint">Выберите слово на постере или ниже: можно сменить шрифт, цвет, размер, поворот, сдвинуть пальцем в режиме «По словам». Одинаковые слова меняются вместе. В стилях, где буквы рисуются по одной (круг, кубики), слова не разделяются: используйте «Отделить слова шаблона».</p>
+                <label class="check"><input type="checkbox" id="tpl-hide"><span>Скрыть текст шаблона</span></label>
                 <div class="chips" id="w-chips" role="group" aria-label="Слова текста"></div>
                 <div id="w-edit" class="stack" hidden>
                   <div class="ctl"><label class="ctl-label" for="w-font">Шрифт слова</label><select id="w-font"></select></div>
@@ -260,6 +258,15 @@
               <div class="color-row" id="ctl-acc" hidden>
                 <label for="ed-acc">Акцентный цвет</label>
                 <input type="color" id="ed-acc" value="#ffffff">
+              </div>
+              <div class="ctl">
+                <span class="ctl-label" id="lbl-paper">Бумага</span>
+                <div class="seg" id="ed-paper" role="group" aria-labelledby="lbl-paper">
+                  <button type="button" data-p="0" aria-pressed="true">Гладкая</button>
+                  <button type="button" data-p="1" aria-pressed="false">Складки</button>
+                  <button type="button" data-p="2" aria-pressed="false">Мятая</button>
+                  <button type="button" data-p="3" aria-pressed="false">Глянец</button>
+                </div>
               </div>
               <div class="color-row" id="ctl-bg">
                 <label for="ed-bg">Цвет фона</label>
@@ -348,7 +355,6 @@
                   Поделиться / Печать
                 </button>
               </div>
-              <p class="hint">Цвета в файле — sRGB. Для типографии с требованием CMYK уточните макет у печатников.</p>
             </div>
           </div>
 

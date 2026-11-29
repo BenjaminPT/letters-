@@ -10,10 +10,11 @@ protocol.registerSchemesAsPrivileged([
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1280, height: 860, minWidth: 420, minHeight: 600,
-    backgroundColor: '#0d0d0b', title: 'letters-', autoHideMenuBar: true,
+    width: 1440, height: 900, show: false, minWidth: 420, minHeight: 600,
+    backgroundColor: '#f6f6f5', title: 'letters-', autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, sandbox: true },
   });
+  win.once('ready-to-show', () => { win.maximize(); win.show(); });
   win.loadURL('app://letters/index.html');
   // внешние ссылки открываем в браузере
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
