@@ -277,6 +277,23 @@ const oneLine = (t) => t.replace(/\s*\n\s*/g, ' ');
 const wordKey = (w) => w.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
 const fontPx = (ctx) => parseFloat((/([\d.]+)px/.exec(ctx.font) || [0, 40])[1]);
 
+
+/* режим «только текст»: всё, кроме надписей, на основном холсте не рисуется — на выходе прозрачный фон */
+const GATED = ['fill', 'stroke', 'fillRect', 'strokeRect', 'putImageData'];
+let gateOn = false;
+function installGate() {
+  if (gateOn) return; gateOn = true;
+  const P = CanvasRenderingContext2D.prototype;
+  ['fillText', 'strokeText'].forEach((n) => { const o = P[n]; P[n] = function (...a) { this.__ok = (this.__ok || 0) + 1; try { return o.apply(this, a); } finally { this.__ok--; } }; });
+}
+function setGate(ctx, on) {
+  GATED.forEach((n) => { delete ctx[n]; });
+  ctx.__ok = 0;
+  if (!on) return;
+  installGate();
+  const P = Object.getPrototypeOf(ctx);
+  GATED.forEach((n) => { ctx[n] = function (...a) { if (this.__ok > 0) return P[n].apply(this, a); }; });
+}
 function installPaint(ctx, mode, lw, o) {
   const hasWords = !!(o && o.hasWords), fx = o && o.spec && (o.spec.fx || o.spec.gl), rec = !!(o && o.hits);
   if (mode === 'fill' && !hasWords && !fx && !rec) return () => {};
@@ -417,7 +434,7 @@ function installPaint(ctx, mode, lw, o) {
     ctx.font = font0; ctx.textAlign = al; ctx.fillStyle = fill0;
   };
 
-  ctx.fillText = function (t, x, y) { wordPaint(t, x, y); };
+  ctx.fillText = function (t, x, y) { ctx.__ok = (ctx.__ok || 0) + 1; try { wordPaint(t, x, y); } finally { ctx.__ok--; } };
   return () => { delete ctx.fillText; };
 }
 
@@ -2017,6 +2034,7 @@ export function render(canvas, state, W, styleId = state.styleId, opts = {}) {
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   const id = style.id;
+  setGate(ctx, !!state.textOnly);
   const mix = state.seed + ((state.variants || {})[id] || 0);
   const seed = (mix * 7919 + hash(id)) >>> 0;
   const rng = mulberry32(seed);
@@ -2029,6 +2047,7 @@ export function render(canvas, state, W, styleId = state.styleId, opts = {}) {
   let photo = state.photo;
   const flatAll = fullPhoto && cu.flat && !!cu.bg;
   if (flatAll) photo = flatCanvas(photo.width, photo.height, cu.bg);
+  if (state.textOnly) photo = mk(photo.width, photo.height);
   KEEP_ORIG = !!state.origColor || flatAll;
   const fontId = (state.fonts || {})[id] || state.globalFont || style.font;
   const tr = Object.assign({ dx: 0, dy: 0, k: 1, r: 0 }, (state.tr || {})[id] || {});
@@ -2073,7 +2092,7 @@ export function render(canvas, state, W, styleId = state.styleId, opts = {}) {
   const boxes = [];
   const bl = ((state.blocks || {})[id]) || [];
   bl.forEach((b) => { ctx.save(); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; boxes.push(drawBlock(ctx, b, { W, H, u, pal, fontId })); ctx.restore(); });
-  drawLayers(ctx, W, H, ((state.layers || {})[id]) || []);
+  if (!state.textOnly) drawLayers(ctx, W, H, ((state.layers || {})[id]) || []);
   return { palIndex: ci, pals: style.pals, pal, fontId, hits: hits || [], boxes, W, H };
 }
 

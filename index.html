@@ -85,6 +85,7 @@
 
           <label class="switch"><input type="checkbox" id="origcolor"><span class="track" aria-hidden="true"></span><span>Оригинальные цвета фото</span></label>
           <label class="switch"><input type="checkbox" id="trimbars" checked><span class="track" aria-hidden="true"></span><span>Убирать чёрные поля у фото</span></label>
+          <label class="switch"><input type="checkbox" id="textonly"><span class="track" aria-hidden="true"></span><span>Только текст, без фона</span></label>
           <label class="switch"><input type="checkbox" id="nophoto"><span class="track" aria-hidden="true"></span><span>Без фото — цветной фон</span></label>
 
           <div id="bg-controls" class="bg-controls" hidden>
@@ -139,9 +140,11 @@
         </div>
 
         <div class="ed-controls">
-          <div class="stage-bar" id="drag-mode" role="group" aria-label="Что двигать пальцем">
-            <button type="button" data-drag="all" aria-pressed="true">Весь текст</button>
-            <button type="button" data-drag="word" aria-pressed="false">По словам</button>
+          <div class="stage-bar" id="drag-mode" role="group" aria-label="Инструменты">
+            <button type="button" data-drag="all" aria-pressed="true" aria-label="Двигать весь текст" title="Весь текст"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg></button>
+            <button type="button" data-drag="word" aria-pressed="false" aria-label="Двигать по словам" title="По словам"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6M3 12h4M3 17h6"/><path d="M14 7h7M14 12h7M14 17h7"/></svg></button>
+            <button type="button" id="place-text" class="tool" aria-pressed="false" aria-label="Добавить текст — коснитесь места на макете" title="Добавить текст в любом месте"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h10v2M9 5v10M7 15h4"/><path d="M18 14v6M15 17h6"/></svg></button>
+            <button type="button" id="ed-textonly" class="tool" aria-pressed="false" aria-label="Только текст, без фона" title="Только текст, без фона"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18" opacity=".5"/></svg></button>
           </div>
           <div class="ed-panels">
             <div class="field ed-textfield">
@@ -177,10 +180,10 @@
               <label class="check"><input type="checkbox" id="b-multi"><span>Несколько</span></label>
               <div id="tx-blocks" class="tx-block">
                 <div class="row-btns">
-                  <button type="button" id="b-add" class="btn small">Добавить надпись</button>
-                  <button type="button" id="b-gen" class="btn small ghost">Случайный текст</button>
-                  <button type="button" id="b-caps" class="btn small ghost">Мелкие подписи</button>
-                  <button type="button" id="b-detach" class="btn small ghost">Разделить слова</button>
+                  <button type="button" id="b-add" class="btn icon" aria-label="Добавить надпись" title="Добавить надпись"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+                  <button type="button" id="b-gen" class="btn icon ghost" aria-label="Случайный текст" title="Случайный текст"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1"/><circle cx="16" cy="16" r="1"/><circle cx="12" cy="12" r="1"/></svg></button>
+                  <button type="button" id="b-caps" class="btn icon ghost" aria-label="Мелкие подписи" title="Мелкие подписи"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16M4 12h10M4 16h13"/></svg></button>
+                  <button type="button" id="b-detach" class="btn icon ghost" aria-label="Разделить слова" title="Разделить слова"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h7M3 16h7M14 8h7M14 16h7M12 4v16"/></svg></button>
                 </div>
                 <div class="chips" id="b-chips" role="group" aria-label="Свои надписи"></div>
                 <p class="sr-only" id="b-empty"></p>
@@ -379,12 +382,12 @@
           </div>
 
           <div id="ed-tabs" class="tabs" role="tablist" aria-label="Настройки">
-            <button type="button" role="tab" id="tab-font" data-tab="font" aria-selected="true" aria-controls="panel-font"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19l5-14 5 14M5 14h6"/><path d="M15 19l3.5-8 3.5 8M16.3 16.5h4.4"/></svg><span>Шрифт</span></button>
-            <button type="button" role="tab" id="tab-words" data-tab="words" aria-selected="false" tabindex="-1" aria-controls="panel-words"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M12 9.5v5"/></svg><span>Слова</span></button>
-            <button type="button" role="tab" id="tab-color" data-tab="color" aria-selected="false" tabindex="-1" aria-controls="panel-color"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg><span>Цвет</span></button>
-            <button type="button" role="tab" id="tab-ovl" data-tab="ovl" aria-selected="false" tabindex="-1" aria-controls="panel-ovl"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg><span>Слои</span></button>
-            <button type="button" role="tab" id="tab-pos" data-tab="pos" aria-selected="false" tabindex="-1" aria-controls="panel-pos"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg><span>Позиция</span></button>
-            <button type="button" role="tab" id="tab-export" data-tab="export" aria-selected="false" tabindex="-1" aria-controls="panel-export"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Сохранить</span></button>
+            <button type="button" role="tab" id="tab-font" title="Шрифт" aria-label="Шрифт" data-tab="font" aria-selected="true" aria-controls="panel-font"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19l5-14 5 14M5 14h6"/><path d="M15 19l3.5-8 3.5 8M16.3 16.5h4.4"/></svg><span class="sr-only">Шрифт</span></button>
+            <button type="button" role="tab" id="tab-words" title="Слова" aria-label="Слова" data-tab="words" aria-selected="false" tabindex="-1" aria-controls="panel-words"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M12 9.5v5"/></svg><span class="sr-only">Слова</span></button>
+            <button type="button" role="tab" id="tab-color" title="Цвет" aria-label="Цвет" data-tab="color" aria-selected="false" tabindex="-1" aria-controls="panel-color"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg><span class="sr-only">Цвет</span></button>
+            <button type="button" role="tab" id="tab-ovl" title="Слои" aria-label="Слои" data-tab="ovl" aria-selected="false" tabindex="-1" aria-controls="panel-ovl"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg><span class="sr-only">Слои</span></button>
+            <button type="button" role="tab" id="tab-pos" title="Позиция" aria-label="Позиция" data-tab="pos" aria-selected="false" tabindex="-1" aria-controls="panel-pos"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg><span class="sr-only">Позиция</span></button>
+            <button type="button" role="tab" id="tab-export" title="Сохранить" aria-label="Сохранить" data-tab="export" aria-selected="false" tabindex="-1" aria-controls="panel-export"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span class="sr-only">Сохранить</span></button>
           </div>
         </div>
       </div>

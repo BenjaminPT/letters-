@@ -12,7 +12,7 @@ const state = {
   photoOrig: null, photo: null, isSample: true,
   noPhoto: false, bgColor: '#ff3b4a', bgKind: 'solid', look: 'orig',
   text: '', sub: '', ratio: '4:5', seed: 0,
-  variants: {}, colors: {}, pos: {}, fonts: {}, modes: {}, strokeW: {}, tr: {}, custom: {}, words: {}, blocks: {}, tpl: {}, paper: {}, paperAmt: {}, layers: {}, selLayer: null, selBlocks: [], selWords: [], globalFont: '', selWord: null, origColor: false, trim: true,
+  variants: {}, colors: {}, pos: {}, fonts: {}, modes: {}, strokeW: {}, tr: {}, custom: {}, words: {}, blocks: {}, tpl: {}, paper: {}, paperAmt: {}, layers: {}, selLayer: null, textOnly: false, selBlocks: [], selWords: [], globalFont: '', selWord: null, origColor: false, trim: true,
   styleId: STYLES[0].id,
 };
 
@@ -421,6 +421,20 @@ $('#ed-random').addEventListener('click', () => {
   renderEditor(); anim(edCanvas, { opacity: [0.5, 1], scale: [0.98, 1] }, spring);
 });
 
+
+/* ---------- только текст (прозрачный фон) и «добавить текст здесь» ---------- */
+function setTextOnly(v) {
+  state.textOnly = !!v; document.body.dataset.textonly = v ? '1' : '0';
+  $('#textonly').checked = state.textOnly; $('#ed-textonly').setAttribute('aria-pressed', String(state.textOnly));
+  renderGrid({ animate: false }); if (!$('#editor').hidden) renderEditor();
+}
+$('#textonly').addEventListener('change', (e) => setTextOnly(e.target.checked));
+$('#ed-textonly').addEventListener('click', () => setTextOnly(!state.textOnly));
+let placing = false;
+function setPlacing(v) { placing = !!v; $('#place-text').setAttribute('aria-pressed', String(placing)); document.body.classList.toggle('placing', placing); if (placing) toast('Коснитесь места на макете'); }
+$('#place-text').addEventListener('click', () => setPlacing(!placing));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && placing) setPlacing(false); });
+
 /* ---------- слои наложения ---------- */
 const layersOf = () => (state.layers[state.styleId] ||= []);
 const curLayer = () => layersOf().find((l) => l.id === state.selLayer) || null;
@@ -648,6 +662,11 @@ function toggleSel(t) {
   $('#b-multi').checked = true; selectTab('words'); renderEditor();
 }
 function handleTap(p, info) {
+  if (placing) {
+    setPlacing(false);
+    const b = makeBlock({ text: langNow() === 'ru' ? 'Текст' : 'Text', x: clamp(p.x / edCanvas.width, 0.03, 0.97), y: clamp(p.y / edCanvas.height, 0.03, 0.97) });
+    addBlocks([b]); const tx = $('#b-text'); tx.focus(); tx.select(); return;
+  }
   const t = info && info.target;
   if (t && t.type === 'block') {
     if ($('#b-multi').checked) { const i = state.selBlocks.indexOf(t.id); if (i >= 0) state.selBlocks.splice(i, 1); else state.selBlocks.push(t.id); }
@@ -1094,6 +1113,7 @@ async function buildExport() {
     const blob = await toBlob(cv, 'image/png');
     return { blob, name: `letters-${state.styleId}.png`, type: 'image/png' };
   }
+  if (state.textOnly) { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const fx = f.getContext('2d'); fx.fillStyle = '#fff'; fx.fillRect(0, 0, f.width, f.height); fx.drawImage(cv, 0, 0); cv.width = f.width; cv.getContext('2d').drawImage(f, 0, 0); }
   const jb = await toBlob(cv, 'image/jpeg', 0.95);
   if (!jb) throw new Error('jpeg');
   const bytes = new Uint8Array(await jb.arrayBuffer());
