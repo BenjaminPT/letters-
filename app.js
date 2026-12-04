@@ -254,9 +254,11 @@ function usedFontIds() {
   return [...ids];
 }
 let lastHits = [];
+let guides = null;
 function drawEditor() {
   const res = render(edCanvas, state, PREVIEW_W, state.styleId, { hits: true });
   lastHits = res.hits; lastBoxes = res.boxes || [];
+  if (guides) { const g = edCanvas.getContext('2d'); g.save(); g.lineWidth = 2; g.strokeStyle = '#ff2d9a'; g.setLineDash([8, 6]); if (guides.x != null) { g.beginPath(); g.moveTo(guides.x * edCanvas.width, 0); g.lineTo(guides.x * edCanvas.width, edCanvas.height); g.stroke(); } if (guides.y != null) { g.beginPath(); g.moveTo(0, guides.y * edCanvas.height); g.lineTo(edCanvas.width, guides.y * edCanvas.height); g.stroke(); } g.restore(); }
   /* подсветка выбранного (только в предпросмотре, в файл не попадает) */
   const x = edCanvas.getContext('2d');
   const halo = (fn) => { x.save(); x.lineWidth = 5; x.strokeStyle = 'rgba(0,0,0,.55)'; fn(); x.lineWidth = 2; x.strokeStyle = '#ffffff'; x.setLineDash([10, 7]); fn(); x.restore(); };
@@ -435,6 +437,69 @@ function setPlacing(v) { placing = !!v; $('#place-text').setAttribute('aria-pres
 $('#place-text').addEventListener('click', () => setPlacing(!placing));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && placing) setPlacing(false); });
 
+
+/* ---------- история (отмена / повтор), быстрые действия, направляющие ---------- */
+const HKEYS = ['text', 'sub', 'custom', 'words', 'blocks', 'tpl', 'tr', 'fonts', 'modes', 'strokeW', 'layers', 'colors', 'variants', 'textOnly', 'origColor', 'globalFont'];
+const hist = { st: [], i: -1 };
+const snapNow = () => JSON.stringify(HKEYS.reduce((o, k) => { o[k] = state[k]; return o; }, {}));
+function histSync() { $('#ed-undo').disabled = hist.i <= 0; $('#ed-redo').disabled = hist.i >= hist.st.length - 1; }
+function histReset() { hist.st = [snapNow()]; hist.i = 0; histSync(); }
+function histCommit() {
+  const j = snapNow(); if (j === hist.st[hist.i]) return;
+  hist.st.length = hist.i + 1; hist.st.push(j); if (hist.st.length > 80) hist.st.shift(); hist.i = hist.st.length - 1; histSync();
+}
+function histGo(d) {
+  const n = hist.i + d; if (n < 0 || n >= hist.st.length) return;
+  hist.i = n; Object.assign(state, JSON.parse(hist.st[n]));
+  state.selBlocks = []; state.selWord = null; state.selWords = []; state.selLayer = null;
+  $('#text').value = state.text; $('#sub').value = state.sub; $('#textonly').checked = !!state.textOnly; document.body.dataset.textonly = state.textOnly ? '1' : '0'; $('#ed-textonly').setAttribute('aria-pressed', String(!!state.textOnly));
+  histSync(); renderEditor(); renderGrid({ animate: false });
+}
+let histT = 0; const histSoon = (ms = 350) => { clearTimeout(histT); histT = setTimeout(histCommit, ms); };
+const edSheet = $('#ed-sheet');
+edSheet.addEventListener('change', () => histSoon(60));
+edSheet.addEventListener('input', () => histSoon(600));
+edSheet.addEventListener('click', (e) => { if (e.target.closest('button') && !e.target.closest('#ed-undo,#ed-redo')) histSoon(120); });
+edCanvas.addEventListener('pointerup', () => histSoon(80));
+edCanvas.addEventListener('wheel', () => histSoon(500), { passive: true });
+$('#ed-undo').addEventListener('click', () => histGo(-1));
+$('#ed-redo').addEventListener('click', () => histGo(1));
+new MutationObserver(() => { if (!$('#editor').hidden) { histReset(); setCollapsed(false); } }).observe($('#editor'), { attributes: true, attributeFilter: ['hidden'] });
+document.addEventListener('keydown', (e) => {
+  if ($('#editor').hidden) return;
+  const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey, typing = /^(input|textarea|select)$/i.test(document.activeElement.tagName);
+  if (mod && k === 'z' && !typing) { e.preventDefault(); histGo(e.shiftKey ? 1 : -1); }
+  else if (mod && k === 'y' && !typing) { e.preventDefault(); histGo(1); }
+  else if (!mod && !typing && k === 't') { e.preventDefault(); setPlacing(!placing); }
+  else if (!mod && !typing && k === 'v') { dragModeSet('all'); }
+  else if (!mod && !typing && k === 'w') { dragModeSet('word'); }
+  else if (!mod && !typing && k === '0') { delete state.tr[state.styleId]; renderEditor(); renderGrid(); histSoon(60); }
+});
+$('#view-reset').addEventListener('click', () => { delete state.tr[state.styleId]; renderEditor(); renderGrid(); histSoon(60); });
+$('#ed-copy').addEventListener('click', async () => {
+  try {
+    await ensureFonts(state.text + state.sub, [fontOf(state.styleId)]);
+    const cv = document.createElement('canvas'); render(cv, state, 1080, state.styleId);
+    const blob = await toBlob(cv, 'image/png');
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast('Скопировано');
+  } catch { toast('Не удалось скопировать — используйте «Сохранить»'); }
+});
+$('#ed-quick').addEventListener('click', () => { setCollapsed(false); selectTab('export', true); });
+/* свернуть панель на телефоне */
+function setCollapsed(v) { $('.ed-body').classList.toggle('collapsed', !!v); $('#sheet-handle').setAttribute('aria-expanded', String(!v)); }
+$('#sheet-handle').addEventListener('click', () => setCollapsed(!$('.ed-body').classList.contains('collapsed')));
+const stackedMQ = matchMedia('(max-width: 999px) and (orientation: portrait), (max-width: 699px)');
+document.addEventListener('click', (e) => { const t = e.target.closest('.tabs [role="tab"]'); if (!t || !stackedMQ.matches) return; const ed = $('.ed-body'); if (ed.classList.contains('collapsed')) setCollapsed(false); else if (t.getAttribute('aria-selected') === 'true') setCollapsed(true); }, true);
+/* пипетка */
+if ('EyeDropper' in window) {
+  $$('#ed-sheet input[type="color"]').forEach((inp) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'eyedrop'; b.setAttribute('aria-label', 'Пипетка'); b.title = 'Пипетка';
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 7l3 3M4 20l1-4 9-9 3 3-9 9zM15 6l2-2a2 2 0 0 1 3 3l-2 2"/></svg>';
+    b.onclick = async () => { try { const r = await new window.EyeDropper().open(); inp.value = r.sRGB; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); } catch {} };
+    inp.insertAdjacentElement('afterend', b);
+  });
+}
+
 /* ---------- слои наложения ---------- */
 const layersOf = () => (state.layers[state.styleId] ||= []);
 const curLayer = () => layersOf().find((l) => l.id === state.selLayer) || null;
@@ -598,6 +663,11 @@ function moveObj(ps) {
       b.x = clamp(s.x + dx / W, -0.1, 1.1); b.y = clamp(s.y + dy / H, -0.1, 1.1);
       if (obj.two) { b.s = clamp(s.s * ratio, 0.01, 0.7); if (obj.snap.length === 1) b.r = s.r + dAng; }
     });
+    guides = null;
+    if (obj.snap.length === 1 && !obj.two) {
+      const b = getB(obj.snap[0].id), T = 0.012;
+      if (b) { const gx = [1 / 3, 0.5, 2 / 3].find((v) => Math.abs(b.x - v) < T), gy = [1 / 3, 0.5, 2 / 3].find((v) => Math.abs(b.y - v) < T); if (gx != null) { b.x = gx; } if (gy != null) { b.y = gy; } guides = { x: gx, y: gy }; }
+    }
   } else {
     const tr = getTr(), c = Math.cos(-tr.r), s = Math.sin(-tr.r);
     const lx = (dx * c - dy * s) / tr.k, ly = (dx * s + dy * c) / tr.k;
@@ -677,6 +747,7 @@ function handleTap(p, info) {
   if (tapSelect(p)) return;
   if (state.selBlocks.length || state.selWord) { state.selBlocks = []; state.selWord = null; state.selWords = []; renderEditor(); }
 }
+window.addEventListener('pointerup', () => { if (guides) { guides = null; scheduleDraw(); } });
 function syncAfterGesture() {
   const tr = getTr();
   $('#ed-scale').value = String(clamp(tr.k, 0.3, 3)); $('#ed-scale-out').textContent = Math.round(tr.k * 100) + '%';

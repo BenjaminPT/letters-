@@ -319,3 +319,26 @@ body.placing #ed-canvas, body.placing .stage canvas { cursor: crosshair; }
 body[data-textonly="1"] canvas.ed-canvas, body[data-textonly="1"] #ed-canvas, body[data-textonly="1"] .card canvas, body[data-textonly="1"] #grid canvas {
   background-color: #cfcfcf; background-image: conic-gradient(#e8e8e8 25%, #bdbdbd 0 50%, #e8e8e8 0 75%, #bdbdbd 0); background-size: 16px 16px; }
 .row-btns:has(.btn.icon) { display: flex !important; grid-template-columns: none; } .row-btns .btn.icon { flex: none; width: 48px; }
+
+/* v12: шапка редактора, история, свернуть панель */
+.ed-hist { display: flex; gap: 2px; margin-right: 4px; }
+.icon-btn:disabled { opacity: .35; cursor: default; }
+.icon-btn.primary { background: var(--accent); color: var(--on-accent); }
+.sheet-handle { display: none; place-items: center; width: 100%; min-height: 28px; border: 0; background: transparent; cursor: pointer; touch-action: manipulation; }
+.sheet-handle span { width: 40px; height: 4px; border-radius: 4px; background: var(--muted); opacity: .6; }
+.ed-name .hint { display: none; }
+.guide-note { display: none; }
+@media (max-width: 999px) and (orientation: portrait), (max-width: 699px) {
+  .sheet-handle { display: grid; }
+  .ed-body.collapsed .ed-stage { flex: 1 1 auto; height: auto; }
+  .ed-body.collapsed .ed-panels, .ed-body.collapsed .stage-bar { display: none; }
+  .ed-body.collapsed .ed-controls { flex: 0 0 auto; }
+  .ed-stage { transition: none; }
+}
+@media (max-width: 420px) { .ed-name h2 { font-size: 15px; } .ed-hist .icon-btn { width: 40px; } #ed-prev, #ed-next { width: 40px; } }
+.eyedrop { min-width: 44px; min-height: 44px; border: 0; background: var(--surface); color: var(--text); border-radius: 12px; display: grid; place-items: center; cursor: pointer; }
+.ed-bar { flex-wrap: nowrap; }
+.ed-name { flex: 1 1 0; min-width: 0; }
+.ed-name h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 480px) { .ed-bar { gap: 0; padding-inline: 6px; } .ed-hist, .ed-nav { gap: 0; margin: 0; } .ed-bar .icon-btn { width: 38px; height: 44px; } .ed-bar .icon-btn.primary { width: 40px; height: 40px; border-radius: 12px; margin-left: 2px; } }
+.ed-bar { display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; }

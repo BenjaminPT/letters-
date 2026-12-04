@@ -128,6 +128,12 @@
           <h2 id="ed-title"></h2>
           <p id="ed-note" class="hint"></p>
         </div>
+        <div class="ed-hist" role="group" aria-label="История и действия">
+          <button type="button" id="ed-undo" class="icon-btn" aria-label="Отменить (Ctrl+Z)" title="Отменить" disabled><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+          <button type="button" id="ed-redo" class="icon-btn" aria-label="Повторить (Ctrl+Shift+Z)" title="Повторить" disabled><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+          <button type="button" id="ed-copy" class="icon-btn" aria-label="Скопировать картинку" title="Скопировать картинку"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>
+          <button type="button" id="ed-quick" class="icon-btn primary" aria-label="Сохранить" title="Сохранить"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
+        </div>
         <div class="ed-nav">
           <button type="button" id="ed-prev" class="icon-btn" aria-label="Предыдущий стиль"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
           <button type="button" id="ed-next" class="icon-btn" aria-label="Следующий стиль"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -140,9 +146,11 @@
         </div>
 
         <div class="ed-controls">
+          <button type="button" id="sheet-handle" class="sheet-handle" aria-label="Свернуть или развернуть панель" aria-expanded="true"><span></span></button>
           <div class="stage-bar" id="drag-mode" role="group" aria-label="Инструменты">
             <button type="button" data-drag="all" aria-pressed="true" aria-label="Двигать весь текст" title="Весь текст"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg></button>
             <button type="button" data-drag="word" aria-pressed="false" aria-label="Двигать по словам" title="По словам"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6M3 12h4M3 17h6"/><path d="M14 7h7M14 12h7M14 17h7"/></svg></button>
+            <button type="button" id="view-reset" class="tool" aria-label="Вернуть положение" title="Вернуть положение (двойной клик)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
             <button type="button" id="place-text" class="tool" aria-pressed="false" aria-label="Добавить текст — коснитесь места на макете" title="Добавить текст в любом месте"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h10v2M9 5v10M7 15h4"/><path d="M18 14v6M15 17h6"/></svg></button>
             <button type="button" id="ed-textonly" class="tool" aria-pressed="false" aria-label="Только текст, без фона" title="Только текст, без фона"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18" opacity=".5"/></svg></button>
           </div>
