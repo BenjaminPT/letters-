@@ -1,3 +1,4 @@
+import { createMascot } from './mascots.js';
 import {
   STYLES, RATIOS, FONTS, LOOKS, RANDOM_PAIRS, render, ensureFonts, hasCyrillic,
   createPlaceholder, fileToCanvas, applyLook, makeBackground, trimBars, drawFontSample,
@@ -111,19 +112,25 @@ function applyRatioToCards() {
 }
 
 let gridToken = 0;
-async function renderGrid({ animate = false } = {}) {
+const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
+async function renderGrid({ animate = false, loader = false } = {}) {
   const my = ++gridToken;
-  await ensureFonts(state.text + state.sub, usedFontIds());
-  if (my !== gridToken) return;
-  for (let i = 0; i < STYLES.length; i++) {
+  const done = loader ? Loader.start() : () => {};
+  try {
+    /* шрифты не задерживают показ: рисуем сразу, а когда догрузятся — перерисовываем */
+    const fontsP = ensureFonts(state.text + state.sub, usedFontIds());
+    const ready = await Promise.race([fontsP.then(() => true), new Promise((r) => setTimeout(() => r(false), 120))]);
     if (my !== gridToken) return;
-    const s = STYLES[i];
-    try { render(cards.get(s.id).canvas, state, THUMB_W, s.id); } catch (e) { console.error('render failed', s.id, e); }
-    await new Promise((r) => setTimeout(r, 0));
-  }
-  if (animate && my === gridToken) {
-    STYLES.forEach((s, i) => anim(cards.get(s.id).btn, { opacity: [0, 1], y: [18, 0] }, { delay: Math.min(i, 12) * 0.035, ...spring }));
-  }
+    const vh = innerHeight, order = STYLES.map((s, i) => { const r = cards.get(s.id).li.getBoundingClientRect(); return { s, i, d: r.bottom < 0 ? 1e6 + i : Math.max(0, r.top - vh) * 4 + i }; }).sort((a, b) => a.d - b.d);
+    let t0 = performance.now();
+    for (const { s } of order) {
+      if (my !== gridToken) return;
+      try { render(cards.get(s.id).canvas, state, THUMB_W, s.id); } catch (e) { console.error('render failed', s.id, e); }
+      if (performance.now() - t0 > 12) { await nextFrame(); t0 = performance.now(); }
+    }
+    if (animate && my === gridToken) STYLES.forEach((s, i) => anim(cards.get(s.id).btn, { opacity: [0, 1], y: [18, 0] }, { delay: Math.min(i, 12) * 0.03, ...spring }));
+    if (!ready) fontsP.then(() => { if (my === gridToken) renderGrid({}); });
+  } finally { done(); }
 }
 let gridTimer = 0;
 function scheduleGrid(opts) { clearTimeout(gridTimer); gridTimer = setTimeout(() => renderGrid(opts), 180); }
@@ -153,7 +160,7 @@ async function rebuildPhoto({ animate = true } = {}) {
     : state.isSample
       ? 'Сейчас показан пример-фон. Выберите своё фото, перетащите файл сюда или вставьте из буфера (Ctrl/⌘ + V).'
       : 'Фото обрабатывается прямо на устройстве и никуда не отправляется.';
-  renderGrid({ animate });
+  renderGrid({ animate, loader: true });
   if (!$('#editor').hidden) renderEditor();
 }
 
@@ -234,7 +241,7 @@ $$('input[name="ratio"]').forEach((r) => r.addEventListener('change', () => {
 $('#shuffle').addEventListener('click', () => {
   state.seed += 1; state.variants = {}; state.colors = {}; state.pos = {}; state.custom = {};
   anim($('#shuffle-icon'), { rotate: [0, 180] }, { duration: 0.45 });
-  renderGrid({ animate: true });
+  renderGrid({ animate: true, loader: true });
 });
 
 /* ---------- редактор ---------- */
@@ -508,20 +515,44 @@ function setTheme(t) {
   const tc = $('#tc'); if (tc) tc.content = t === 'light' ? '#f4f4f5' : '#0c0c0c';
 }
 $('#theme').addEventListener('click', () => { const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; setTheme(t); anim($('#theme'), { rotate: [0, 180], scale: [0.85, 1] }, { duration: 0.35 }); });
-const ARTS = ['sitting', 'laptop', 'late'], ART_SIZE = { sitting: [413, 720], laptop: [350, 560], late: [720, 448] };
-let artI = 0;
-$('#mascot').addEventListener('click', async () => {
-  const im = $('#mascot img'); artI = (artI + 1) % ARTS.length;
-  await anim(im, { opacity: [1, 0], scale: [1, 0.92] }, { duration: 0.14 });
-  const n = ARTS[artI]; im.dataset.a = n; im.width = ART_SIZE[n][0]; im.height = ART_SIZE[n][1]; im.src = `art/${n}.png`;
-  im.style.opacity = ''; im.style.transform = '';
-  anim(im, { opacity: [0, 1], scale: [0.92, 1] }, { duration: 0.3 });
-});
-function emptyArt(host, id, art, wide) {
-  let el = host.querySelector('#' + id);
-  if (!el) { el = document.createElement('div'); el.id = id; el.className = 'empty-art' + (wide ? ' wide' : ''); el.innerHTML = `<img class="art" data-a="${art}" src="art/${art}.png" alt="" width="${ART_SIZE[art][0]}" height="${ART_SIZE[art][1]}">`; host.append(el); }
-  return el;
+
+/* ---------- экран загрузки с персонажами ---------- */
+const Loader = {
+  n: 0, t: 0, h: 0, at: 0, vis: false, el: $('#loader'),
+  start() { this.n++; clearTimeout(this.h); if (this.n === 1 && !this.vis) { clearTimeout(this.t); this.t = setTimeout(() => this.show(), 160); } let done = false; return () => { if (!done) { done = true; this.end(); } }; },
+  show() {
+    if (this.n <= 0) return;
+    const m = createMascot({ auto: true }); this.el.textContent = ''; this.el.append(m);
+    this.el.hidden = false; this.el.dataset.in = '1'; this.vis = true; this.at = performance.now();
+  },
+  end() {
+    this.n = Math.max(0, this.n - 1);
+    if (this.n > 0) return;
+    clearTimeout(this.t);
+    if (!this.vis) return;
+    clearTimeout(this.h);
+    this.h = setTimeout(() => { if (this.n === 0) this.hide(); }, Math.max(0, 700 - (performance.now() - this.at)));
+  },
+  hide() {
+    const m = this.el.firstChild; if (m && m.stop) m.stop();
+    anim(this.el, { opacity: [1, 0] }, { duration: 0.18 }).then(() => { if (this.n === 0) { this.el.hidden = true; this.el.textContent = ''; this.el.dataset.in = ''; this.vis = false; } });
+  },
+};
+const heroM = createMascot({ auto: true }); $('#hero-mascot').append(heroM);
+const diceSvg = (n) => {
+  const P = { 1: [[12, 12]], 2: [[8, 8], [16, 16]], 3: [[8, 8], [12, 12], [16, 16]], 4: [[8, 8], [16, 8], [8, 16], [16, 16]], 5: [[8, 8], [16, 8], [12, 12], [8, 16], [16, 16]], 6: [[8, 8], [16, 8], [8, 12], [16, 12], [8, 16], [16, 16]] }[n];
+  return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4.5"/>${P.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.35" fill="currentColor" stroke="none"/>`).join('')}</svg>`;
+};
+function initDice(btn) {
+  let f = 3; btn.classList.add('dice'); btn.innerHTML = diceSvg(f);
+  btn.addEventListener('click', () => {
+    let n; do { n = 1 + Math.floor(Math.random() * 6); } while (n === f); f = n;
+    const sv = btn.querySelector('svg');
+    anim(sv, { rotate: [0, 360], scale: [1, 1.3, 1] }, { duration: 0.5 });
+    let k = 0; const roll = setInterval(() => { btn.innerHTML = diceSvg(1 + Math.floor(Math.random() * 6)); if (++k > 3) { clearInterval(roll); btn.innerHTML = diceSvg(f); } }, 90);
+  });
 }
+['#gen', '#b-gen'].forEach((id) => initDice($(id)));
 
 /* ---------- слои наложения ---------- */
 const layersOf = () => (state.layers[state.styleId] ||= []);
@@ -556,7 +587,6 @@ function renderLayers() {
     li.querySelector('.l-del').onclick = () => { L.splice(i, 1); if (state.selLayer === l.id) state.selLayer = L.length ? L[L.length - 1].id : null; renderLayers(); redrawAll(); };
     list.append(li);
   });
-  emptyArt($('#layer-list').parentElement, 'layers-art', 'late', true).hidden = L.length > 0;
   const cur = curLayer(); $('#layer-ctl').hidden = !cur;
   if (cur) {
     $('#l-mode').value = cur.mode;
@@ -941,7 +971,7 @@ function renderBlocks() {
     });
     box.append(el);
   });
-  $('#b-empty').hidden = list.length > 0; emptyArt($('#tx-blocks'), 'blocks-art', 'sitting').hidden = list.length > 0;
+  $('#b-empty').hidden = list.length > 0;
   const sel = selBs(), ed = $('#b-edit');
   ed.hidden = !sel.length;
   $('#b-merge').hidden = sel.length < 2;
@@ -1078,9 +1108,9 @@ tabs.forEach((t, i) => {
 
 async function openEditor(id, trigger) {
   state.styleId = id; lastTrigger = trigger || null; state.selBlocks = []; state.selWord = null; state.selWords = [];
-  await ensureFonts(state.text + state.sub, [fontOf(id)]);
   renderEditor(); selectTab('font');
   editor.hidden = false;
+  ensureFonts(state.text + state.sub, [fontOf(id)]).then(() => { if (!editor.hidden && state.styleId === id) renderEditor(); });
   document.body.classList.add('lock');
   $('#main').setAttribute('inert', ''); $('header.top').setAttribute('inert', '');
   if (trigger) { const r = trigger.getBoundingClientRect(); sheet.style.transformOrigin = `${r.left + r.width / 2}px ${r.top + r.height / 2}px`; }
@@ -1220,7 +1250,7 @@ async function buildExport() {
 }
 
 $('#ex-save').addEventListener('click', async () => {
-  const btn = $('#ex-save'); btn.disabled = true; btn.setAttribute('aria-busy', 'true'); $('#busy').hidden = false;
+  const btn = $('#ex-save'); btn.disabled = true; btn.setAttribute('aria-busy', 'true'); const ldDone = Loader.start();
   try {
     const { blob, name } = await buildExport();
     const url = URL.createObjectURL(blob);
@@ -1229,7 +1259,7 @@ $('#ex-save').addEventListener('click', async () => {
     setTimeout(() => URL.revokeObjectURL(url), 8000);
     toast(exFmt === 'pdf' ? 'PDF готов — открывайте и печатайте' : 'Сохранено — проверьте загрузки или «Фото»');
   } catch (e) { toast('Не получилось сохранить. Попробуйте меньший размер'); }
-  btn.disabled = false; btn.removeAttribute('aria-busy'); $('#busy').hidden = true;
+  btn.disabled = false; btn.removeAttribute('aria-busy'); ldDone();
 });
 $('#ex-share').addEventListener('click', async () => {
   try {

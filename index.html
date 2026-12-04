@@ -37,7 +37,7 @@
         <p class="mono">(01) Letters</p>
         <p class="hero-title">Текст<br>на <span>фото.</span></p>
       </div>
-      <button type="button" id="mascot" class="mascot" aria-label="Сменить персонажа"><img class="art" data-a="sitting" src="art/sitting.png" alt="" width="413" height="720"></button>
+      <div id="hero-mascot" class="hero-mascot"></div>
     </section>
 
     <section class="compose" aria-labelledby="compose-h">
@@ -405,6 +405,6 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script type="module" src="app.js"></script>
-<div id="busy" class="busy" role="status" aria-live="polite" hidden><img class="art" data-a="laptop" src="art/laptop.png" alt="" width="350" height="560"><span class="sr-only">Готовлю файл</span></div>
+<div id="loader" class="loader" role="status" aria-live="polite" aria-label="Загрузка" hidden></div>
 </body>
 </html>

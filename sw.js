@@ -1,20 +1,18 @@
 /* letters- — сервис-воркер: оболочка работает офлайн, шрифты и Motion кэшируются при первом заходе. */
-const VERSION = 'letters-v13';
+const VERSION = 'letters-v14';
 const SHELL = [
   './',
   'index.html',
   'styles.css',
   'app.js',
   'render.js',
+  'mascots.js',
   'manifest.webmanifest',
   'favicon.svg',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
   'icons/apple-touch-icon.png',
-  'art/sitting.png',
-  'art/laptop.png',
-  'art/late.png',
   'textures/rough.jpg',
   'textures/scan.jpg',
   'textures/graphite.jpg',

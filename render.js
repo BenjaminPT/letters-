@@ -101,7 +101,13 @@ function glyphFor(spec, ch) {
   return al && G[al] ? G[al] : null;
 }
 
-export async function ensureFonts(text = '', ids = null) {
+const fontMemo = new Map();
+export function ensureFonts(text = '', ids = null) {
+  const key = (ids || []).join(',') + '|' + [...new Set((text || '').slice(0, 200))].sort().join('');
+  if (fontMemo.has(key)) return fontMemo.get(key);
+  const p = ensureFontsRaw(text, ids); fontMemo.set(key, p); return p;
+}
+async function ensureFontsRaw(text = '', ids = null) {
   (ids || []).forEach((id) => loadGlyphs(id));
   await Promise.all((ids || []).map((id) => glPending.get(id)).filter(Boolean));
   if (!document.fonts || !document.fonts.load) return;
@@ -111,7 +117,7 @@ export async function ensureFonts(text = '', ids = null) {
     .map((f) => `${f.w} 40px "${f.fam}"`)
     .concat(['700 40px "Inter Tight"', '500 40px "Playfair Display"', 'italic 500 40px "Playfair Display"', '700 40px "Caveat"', '400 40px "IBM Plex Mono"']);
   const all = Promise.all([...new Set(list)].map((f) => document.fonts.load(f, sample).catch(() => null)));
-  await Promise.race([all, new Promise((res) => setTimeout(res, 3500))]);
+  await Promise.race([all, new Promise((res) => setTimeout(res, 2500))]);
 }
 
 /* поддерживает ли загруженный шрифт кириллицу: true / false / null (ещё не загружен) */
