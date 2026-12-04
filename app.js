@@ -500,6 +500,29 @@ if ('EyeDropper' in window) {
   });
 }
 
+
+/* ---------- тема и персонажи ---------- */
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('letters-theme', t); } catch {}
+  const tc = $('#tc'); if (tc) tc.content = t === 'light' ? '#f4f4f5' : '#0c0c0c';
+}
+$('#theme').addEventListener('click', () => { const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; setTheme(t); anim($('#theme'), { rotate: [0, 180], scale: [0.85, 1] }, { duration: 0.35 }); });
+const ARTS = ['sitting', 'laptop', 'late'], ART_SIZE = { sitting: [413, 720], laptop: [350, 560], late: [720, 448] };
+let artI = 0;
+$('#mascot').addEventListener('click', async () => {
+  const im = $('#mascot img'); artI = (artI + 1) % ARTS.length;
+  await anim(im, { opacity: [1, 0], scale: [1, 0.92] }, { duration: 0.14 });
+  const n = ARTS[artI]; im.dataset.a = n; im.width = ART_SIZE[n][0]; im.height = ART_SIZE[n][1]; im.src = `art/${n}.png`;
+  im.style.opacity = ''; im.style.transform = '';
+  anim(im, { opacity: [0, 1], scale: [0.92, 1] }, { duration: 0.3 });
+});
+function emptyArt(host, id, art, wide) {
+  let el = host.querySelector('#' + id);
+  if (!el) { el = document.createElement('div'); el.id = id; el.className = 'empty-art' + (wide ? ' wide' : ''); el.innerHTML = `<img class="art" data-a="${art}" src="art/${art}.png" alt="" width="${ART_SIZE[art][0]}" height="${ART_SIZE[art][1]}">`; host.append(el); }
+  return el;
+}
+
 /* ---------- слои наложения ---------- */
 const layersOf = () => (state.layers[state.styleId] ||= []);
 const curLayer = () => layersOf().find((l) => l.id === state.selLayer) || null;
@@ -533,6 +556,7 @@ function renderLayers() {
     li.querySelector('.l-del').onclick = () => { L.splice(i, 1); if (state.selLayer === l.id) state.selLayer = L.length ? L[L.length - 1].id : null; renderLayers(); redrawAll(); };
     list.append(li);
   });
+  emptyArt($('#layer-list').parentElement, 'layers-art', 'late', true).hidden = L.length > 0;
   const cur = curLayer(); $('#layer-ctl').hidden = !cur;
   if (cur) {
     $('#l-mode').value = cur.mode;
@@ -917,7 +941,7 @@ function renderBlocks() {
     });
     box.append(el);
   });
-  $('#b-empty').hidden = list.length > 0;
+  $('#b-empty').hidden = list.length > 0; emptyArt($('#tx-blocks'), 'blocks-art', 'sitting').hidden = list.length > 0;
   const sel = selBs(), ed = $('#b-edit');
   ed.hidden = !sel.length;
   $('#b-merge').hidden = sel.length < 2;
@@ -1196,8 +1220,7 @@ async function buildExport() {
 }
 
 $('#ex-save').addEventListener('click', async () => {
-  const btn = $('#ex-save'); btn.disabled = true;
-  const label = btn.textContent; btn.textContent = 'Готовлю файл…';
+  const btn = $('#ex-save'); btn.disabled = true; btn.setAttribute('aria-busy', 'true'); $('#busy').hidden = false;
   try {
     const { blob, name } = await buildExport();
     const url = URL.createObjectURL(blob);
@@ -1206,7 +1229,7 @@ $('#ex-save').addEventListener('click', async () => {
     setTimeout(() => URL.revokeObjectURL(url), 8000);
     toast(exFmt === 'pdf' ? 'PDF готов — открывайте и печатайте' : 'Сохранено — проверьте загрузки или «Фото»');
   } catch (e) { toast('Не получилось сохранить. Попробуйте меньший размер'); }
-  btn.disabled = false; btn.textContent = label;
+  btn.disabled = false; btn.removeAttribute('aria-busy'); $('#busy').hidden = true;
 });
 $('#ex-share').addEventListener('click', async () => {
   try {
