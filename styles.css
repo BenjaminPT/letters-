@@ -443,3 +443,13 @@ body { transition: background-color .25s ease, color .25s ease; letter-spacing: 
 .dice svg { transition: none; }
 @media (prefers-reduced-motion: reduce) { .mx-svg *, .mx-bubble.pop, .mx-fig.pop, .loader[data-in] { animation: none !important; } }
 @media (min-width: 900px) { .hero { grid-template-columns: 1fr; gap: var(--s5); } .hero-mascot { width: min(100%, 340px); justify-self: center; } }
+/* v15: детальные персонажи */
+.mx-svg .a-bubble { transform-origin: 20% 100%; animation: bpop2 3.6s ease-in-out infinite; }
+.mx-svg .a-dot { animation: pulse 2.2s ease-in-out .4s infinite; transform-origin: 50% 50%; }
+.mx-svg .a-screen { transform-origin: 0% 100%; animation: screen 3.2s ease-in-out infinite; }
+.mx-svg .a-ponytail { transform-origin: 90% 10%; animation: tail 1.4s ease-in-out infinite alternate; }
+.mx-svg .a-arm { transform-origin: 0% 0%; animation: sip 4.2s ease-in-out infinite; }
+@keyframes bpop2 { 0%, 70%, 100% { transform: scale(1); } 80% { transform: scale(1.08) rotate(-2deg); } 90% { transform: scale(.98); } }
+@keyframes screen { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-2.4deg); } }
+@keyframes tail { from { transform: rotate(-7deg); } to { transform: rotate(8deg); } }
+@keyframes sip { 0%, 55%, 100% { transform: rotate(0); } 70%, 82% { transform: rotate(-9deg) translateY(-3px); } }

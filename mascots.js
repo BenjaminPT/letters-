@@ -3,54 +3,63 @@
 const L = 'stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';
 const PF = `fill="var(--bg)" ${L}`;
 const INK = `fill="currentColor" ${L}`;
-const tube = (d, w = 17) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="var(--bg)" stroke-width="${w - 9}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const NF = `fill="none" ${L}`;
+/* конечность-«труба»: контур, внутри цвет фона, при ht — полутоновая растушёвка как на оригинальных рисунках */
+const tube = (d, w = 20, ht = false) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="var(--bg)" stroke-width="${w - 9}" stroke-linecap="round" stroke-linejoin="round"/>${ht ? `<path d="${d}" fill="none" stroke="url(#ht)" stroke-width="${w - 9}" stroke-linecap="round" stroke-linejoin="round"/>` : ''}`;
+const laces = (x, y, a = 0) => `<path d="M${x} ${y} l7 10 M${x + 9} ${y - 3} l7 10 M${x + 18} ${y - 6} l7 10" stroke="var(--bg)" stroke-width="3.2" stroke-linecap="round" fill="none" transform="rotate(${a} ${x} ${y})"/>`;
 
 export const CHARS = [
-  { id: 'sitter', vb: '0 0 300 340', svg: `
-    <g class="a-foot">${tube('M150 196 L206 188 L252 252', 15)}<path d="M240 262 Q262 238 270 262 Q258 276 240 262Z" ${INK}/></g>
-    ${tube('M136 205 L196 207 L200 304', 15)}<path d="M186 312 Q214 296 224 312 Q212 322 186 312Z" ${INK}/>
-    <path d="M104 118 Q88 168 108 212 L156 212 Q166 160 152 118 Z" ${INK}/>
-    <path d="M130 130 Q112 160 122 182 L170 178" fill="none" stroke="var(--bg)" stroke-width="13" stroke-linecap="round"/><path d="M130 130 Q112 160 122 182 L170 178" fill="none" ${L} stroke-width="3.5" opacity=".0"/>
-    ${tube('M132 130 Q116 158 124 182 L172 178', 14)}
-    <g class="a-cup"><rect x="168" y="158" width="20" height="26" rx="4" ${PF}/><path d="M164 158 H192" ${L}/>
-      <g class="a-steam"><path d="M174 148 q-6 -8 0 -14 q6 -6 0 -14" fill="none" ${L} stroke-width="3.5"/><path d="M184 146 q-6 -8 0 -12" fill="none" ${L} stroke-width="3.5"/></g></g>
-    <g class="a-head"><circle cx="128" cy="84" r="27" ${PF}/><path d="M100 80 Q102 52 130 52 Q154 54 155 76 L184 66 L182 78 L152 84 Q128 70 100 80Z" ${INK}/>
-      <circle cx="142" cy="90" r="2.6" fill="currentColor"/><path d="M148 104 q6 4 8 -2" fill="none" ${L} stroke-width="3.5"/><path d="M112 88 q-6 6 0 12" fill="none" ${L} stroke-width="3.5"/></g>
-    <g class="a-mark"><path d="M232 70 l12 -12 M240 86 h18 M232 102 l12 12" fill="none" ${L} stroke-width="4"/></g>` },
-  { id: 'typist', vb: '0 0 300 320', svg: `
-    <path d="M62 276 Q118 240 196 262 Q226 276 190 298 L78 298 Q46 292 62 276Z" ${PF}/><path d="M92 270 Q130 288 180 272" fill="none" ${L} stroke-width="3.5"/>
-    <path d="M90 150 Q66 210 98 266 L152 266 Q170 196 142 150 Z" ${INK}/>
-    <g class="a-laptop"><path d="M150 262 L246 250 L254 270 L150 280 Z" ${PF}/><path d="M232 252 L248 160" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><circle cx="240" cy="205" r="3" fill="var(--bg)"/></g>
-    <g class="a-armA">${tube('M128 160 Q146 206 196 254', 14)}</g>
-    <g class="a-armB">${tube('M116 164 Q128 214 172 262', 14)}</g>
-    <g class="a-head"><circle cx="116" cy="106" r="27" ${PF}/><path d="M90 98 Q86 70 112 66 Q124 54 142 66 Q148 80 140 92 Q122 76 90 98Z" ${INK}/><circle cx="132" cy="108" r="9" fill="none" ${L} stroke-width="3.5"/><circle cx="152" cy="108" r="0" fill="none"/><circle cx="136" cy="109" r="2.2" fill="currentColor"/><ellipse cx="134" cy="124" rx="4" ry="5" fill="currentColor"/></g>
-    <g class="a-wifi"><path d="M262 120 q16 -12 32 0 M268 134 q10 -8 20 0" fill="none" ${L} stroke-width="4"/><circle cx="278" cy="146" r="3" fill="currentColor"/></g>
-    <g class="a-mark"><rect x="40" y="70" width="52" height="38" rx="6" ${PF} transform="rotate(-6 66 89)"/><path d="M52 90 q8 -14 14 0 t14 -2" fill="none" ${L} stroke-width="3.5" transform="rotate(-6 66 89)"/></g>` },
-  { id: 'lazer', vb: '0 0 360 270', svg: `
-    <rect x="20" y="198" width="80" height="34" rx="14" ${PF}/>
-    <path d="M92 218 Q104 176 178 186 L222 206 L222 236 L96 236 Z" ${INK}/>
-    <g class="a-legB">${tube('M214 216 L288 164 L238 104', 17)}<path d="M228 96 L262 90 L254 118 Z" ${INK}/></g>
-    ${tube('M214 220 L258 126 L322 208', 17)}<path d="M312 202 L346 210 L324 226 Z" ${INK}/>
-    ${tube('M150 190 L130 140 L84 174', 14)}
-    <g class="a-head"><circle cx="74" cy="196" r="24" ${PF}/><circle cx="50" cy="180" r="11" ${INK}/><path d="M56 190 Q70 176 94 190 Q86 170 70 168 Q56 172 56 190Z" ${INK}/><path d="M66 200 q6 5 12 0" fill="none" ${L} stroke-width="3.5"/><path d="M84 214 q8 4 12 -4" fill="none" ${L} stroke-width="3.5"/></g>
-    <g class="a-star"><path d="M130 50 v40 M110 60 l40 20 M150 60 l-40 20" fill="none" ${L} stroke-width="4"/></g>
-    <path d="M60 110 q-14 20 8 30 q12 -6 4 -16" fill="none" ${L} stroke-width="3.5"/>` },
-  { id: 'thinker', vb: '0 0 220 360', svg: `
-    ${tube('M96 212 L84 332', 16)}<path d="M62 340 Q92 322 108 340 Q96 352 62 340Z" ${INK}/>
-    <g class="a-foot">${tube('M128 212 L138 332', 16)}<path d="M126 340 Q158 322 176 340 Q164 352 126 340Z" ${INK}/></g>
-    <path d="M70 112 Q56 164 70 220 L140 220 Q152 164 138 112 Z" ${INK}/>
-    ${tube('M74 122 Q58 170 66 214', 14)}
-    ${tube('M134 124 Q150 168 130 178 Q114 150 112 108', 14)}
-    <g class="a-head"><circle cx="106" cy="72" r="27" ${PF}/><path d="M80 66 Q82 40 108 40 Q132 42 133 64 Q112 52 80 66Z" ${INK}/><circle cx="118" cy="76" r="2.6" fill="currentColor"/><circle cx="98" cy="76" r="2.6" fill="currentColor"/><path d="M96 92 h14" fill="none" ${L} stroke-width="3.5"/><path d="M110 64 l12 -4" fill="none" ${L} stroke-width="3.5"/></g>
-    <g class="a-q"><path d="M160 36 q0 -22 22 -22 q22 0 22 20 q0 14 -18 20 v10" fill="none" ${L} stroke-width="5"/><circle cx="186" cy="82" r="3.4" fill="currentColor"/></g>` },
-  { id: 'waver', vb: '0 0 240 360', svg: `
-    ${tube('M96 212 L88 332', 16)}<path d="M64 340 Q94 322 110 340 Q98 352 64 340Z" ${INK}/>
-    ${tube('M130 212 L140 332', 16)}<path d="M126 340 Q158 322 176 340 Q164 352 126 340Z" ${INK}/>
-    <path d="M70 112 Q56 164 70 220 L142 220 Q154 164 140 112 Z" ${INK}/>
-    ${tube('M74 124 Q58 170 66 216', 14)}
-    <g class="a-wave">${tube('M138 124 Q168 120 178 92', 14)}<g class="a-hand">${tube('M178 92 L184 50', 14)}<circle cx="185" cy="42" r="10" ${PF}/></g></g>
-    <g class="a-head"><circle cx="106" cy="74" r="27" ${PF}/><path d="M80 70 Q84 40 110 42 Q134 44 132 70 Q120 54 100 56 Q88 58 80 70Z" ${INK}/><circle cx="96" cy="78" r="2.6" fill="currentColor"/><circle cx="118" cy="78" r="2.6" fill="currentColor"/><path d="M96 90 q10 9 22 0" fill="none" ${L} stroke-width="3.5"/></g>
-    <g class="a-mark"><path d="M200 70 q10 -6 14 -18 M206 90 h18" fill="none" ${L} stroke-width="4"/></g>` },
+  /* 1. сидит, нога на ногу, кепка, стаканчик с крошечной шляпой */
+  { id: 'sitter', vb: '0 0 330 390', svg: `
+    <g class="a-foot">${tube('M146 258 L212 238 L262 296', 22)}<path d="M244 304 C250 278 284 272 298 288 C302 304 270 318 244 304Z" ${INK}/><path d="M264 298 q14 -9 28 -3" fill="none" stroke="var(--bg)" stroke-width="3.4" stroke-linecap="round"/></g>
+    ${tube('M134 262 L214 266 L218 350', 22)}<path d="M198 358 C204 336 244 336 258 350 C260 366 218 370 198 358Z" ${INK}/><path d="M218 358 q16 -9 32 -3" fill="none" stroke="var(--bg)" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M108 128 C86 152 80 206 92 244 C104 270 152 270 176 252 C186 210 188 164 172 130 C158 120 128 118 108 128Z" ${PF}/>
+    <path d="M122 130 C140 150 158 150 170 132" ${NF} stroke-width="4"/><path d="M96 238 C120 252 150 250 174 244" ${NF} stroke-width="3.5" opacity=".7"/>
+    <g class="a-arm">${tube('M166 142 C182 166 180 196 166 214 L208 212', 19)}<g class="a-cup"><path d="M204 190 h26 l-3 32 h-20z" ${PF}/><path d="M200 190 h34" ${NF}/><path d="M211 190 q2 -14 13 0" ${INK}/><path d="M207 190 h20" ${NF}/><g class="a-steam"><path d="M214 172 q-7 -9 0 -16 q7 -8 0 -16" ${NF} stroke-width="3.5"/><path d="M226 170 q-6 -8 0 -13" ${NF} stroke-width="3.5"/></g></g></g>
+    <g class="a-head"><path d="M124 118 C128 100 118 84 118 72 C132 50 160 52 168 72 C172 90 166 112 148 118 C140 120 130 120 124 118Z" ${PF}/><path d="M114 78 C108 48 140 34 164 48 C172 54 174 66 172 76 C152 62 130 64 114 78Z" ${INK}/><path d="M164 58 L210 62 L206 76 L172 76Z" ${INK}/><circle cx="156" cy="90" r="2.8" fill="currentColor"/><path d="M168 92 q9 6 2 16" ${NF} stroke-width="4"/><path d="M148 108 q6 4 12 -1" ${NF} stroke-width="3.5"/><path d="M124 90 q-7 6 -1 14" ${NF} stroke-width="3.5"/><path d="M130 70 q-4 6 -2 10" ${NF} stroke-width="3"/></g>
+    <g class="a-mark"><path d="M246 78 l12 -14 M252 98 h20 M246 118 l12 14" ${NF} stroke-width="4"/></g>
+    <g class="a-dot"><circle cx="62" cy="140" r="4" fill="currentColor"/><circle cx="50" cy="160" r="3" fill="currentColor"/></g>` },
+  /* 2. сидит на корточках с ноутбуком, очки, кудри, чат-пузырь */
+  { id: 'typist', vb: '0 0 340 340', svg: `
+    <g class="a-bubble"><path d="M30 60 h92 a10 10 0 0 1 10 10 v34 a10 10 0 0 1 -10 10 h-50 l-14 16 v-16 h-28 a10 10 0 0 1 -10 -10 v-34 a10 10 0 0 1 10 -10Z" ${PF}/><path d="M46 88 h56" ${NF} stroke-width="4"/><path d="M142 70 l10 -8 M146 86 h14" ${NF} stroke-width="4"/></g>
+    <path d="M92 150 C64 190 62 244 98 284 L172 284 C182 238 176 186 154 150 C136 134 108 136 92 150Z" ${INK}/>
+    ${tube('M108 282 L190 246 L230 296', 24, true)}<path d="M214 304 C218 280 252 276 266 290 C268 306 236 318 214 304Z" ${INK}/><path d="M232 304 q14 -9 28 -3" fill="none" stroke="var(--bg)" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M168 244 L282 216 L292 240 L180 268Z" ${PF}/><g class="a-screen"><path d="M268 220 L290 122 L312 130 L290 224Z" ${PF}/><circle cx="296" cy="172" r="5" fill="currentColor"/></g>
+    <g class="a-armA">${tube('M134 168 C146 214 168 236 208 252', 17)}</g>
+    <g class="a-armB">${tube('M118 172 C124 222 150 250 196 262', 17)}</g>
+    <g class="a-head"><path d="M96 104 C94 76 130 66 138 88 C146 76 160 98 152 116 C148 134 112 138 100 124Z" ${PF}/><path d="M92 100 C84 78 104 58 124 66 C132 52 160 60 156 82 C164 96 150 104 142 98 C138 82 108 76 92 100Z" ${INK}/><circle cx="120" cy="108" r="11" ${NF} stroke-width="3.6"/><circle cx="146" cy="108" r="11" ${NF} stroke-width="3.6"/><path d="M131 108 h4" ${NF} stroke-width="3.6"/><circle cx="123" cy="109" r="2.4" fill="currentColor"/><circle cx="148" cy="109" r="2.4" fill="currentColor"/><ellipse cx="136" cy="130" rx="4" ry="5" fill="currentColor"/></g>
+    <g class="a-wifi"><path d="M246 90 q18 -14 36 0 M254 104 q10 -9 20 0" ${NF} stroke-width="4"/><circle cx="264" cy="116" r="3.6" fill="currentColor"/></g>
+    <g class="a-mark"><path d="M200 60 l8 -16 M214 70 l16 -8 M204 82 l16 4" ${NF} stroke-width="4"/></g>` },
+  /* 3. лежит на спине, колени вверх, пучок, полутоновые брюки, звёздочка */
+  { id: 'lazer', vb: '0 0 400 290', svg: `
+    <rect x="18" y="206" width="92" height="40" rx="16" ${PF}/><path d="M26 238 h72" ${NF} stroke-width="3" opacity=".5"/>
+    <path d="M100 230 C108 186 182 186 226 214 L232 246 L104 246Z" ${INK}/>
+    <g class="a-legB">${tube('M222 226 L304 168 L244 108', 28, true)}<path d="M226 94 L268 84 L260 126 Z" ${PF}/><path d="M248 98 l8 14" ${NF} stroke-width="3"/><path d="M280 96 q14 8 8 24 M292 90 q20 12 10 34" ${NF} stroke-width="3.5"/></g>
+    ${tube('M222 232 L268 132 L338 218', 28, true)}<path d="M326 210 L376 220 L346 240 Z" ${PF}/>
+    ${tube('M158 202 L136 150 L88 188', 18)}
+    <g class="a-head"><path d="M60 214 C50 190 80 174 98 190 C112 204 104 228 82 232 C72 234 64 226 60 214Z" ${PF}/><circle cx="52" cy="190" r="14" ${INK}/><path d="M64 196 C70 176 96 176 108 196 C96 182 76 184 64 196Z" ${INK}/><path d="M72 208 q6 5 13 0" ${NF} stroke-width="3.6"/><path d="M92 222 q8 5 12 -4" ${NF} stroke-width="3.6"/></g>
+    <g class="a-star"><path d="M158 42 v52 M132 54 l52 28 M184 54 l-52 28" ${NF} stroke-width="4.5"/></g>
+    <path d="M78 110 C58 128 66 152 88 148 C102 142 94 126 82 130" ${NF} stroke-width="3.6"/>` },
+  /* 4. стоит, ладонь у подбородка, шапка, худи */
+  { id: 'thinker', vb: '0 0 250 390', svg: `
+    ${tube('M98 220 L86 340', 24, true)}<path d="M62 350 C70 330 112 328 124 344 C126 360 84 364 62 350Z" ${INK}/><path d="M80 349 q18 -9 34 -3" fill="none" stroke="var(--bg)" stroke-width="3.4" stroke-linecap="round"/>
+    <g class="a-foot">${tube('M132 220 L144 340', 24, true)}<path d="M126 350 C134 330 178 328 190 344 C192 360 148 364 126 350Z" ${INK}/><path d="M144 349 q18 -9 34 -3" fill="none" stroke="var(--bg)" stroke-width="3.4" stroke-linecap="round"/></g>
+    <path d="M70 118 C54 168 62 218 74 232 L146 232 C158 214 160 164 144 118 C128 106 88 106 70 118Z" ${INK}/>
+    <path d="M100 140 v26 M116 140 v22" stroke="var(--bg)" stroke-width="3.4" stroke-linecap="round"/>
+    ${tube('M76 130 C58 176 62 206 70 226', 18)}
+    ${tube('M140 132 C158 170 150 192 128 190 C108 176 112 140 112 108', 17)}
+    <g class="a-head"><path d="M84 78 C80 56 98 44 114 46 C134 48 146 62 142 82 C140 100 122 108 106 106 C92 104 86 92 84 78Z" ${PF}/><path d="M80 66 C80 42 106 32 128 40 C146 48 150 64 146 72 C128 62 100 60 80 66Z" ${INK}/><circle cx="148" cy="38" r="9" ${INK}/><circle cx="104" cy="82" r="2.8" fill="currentColor"/><circle cx="126" cy="82" r="2.8" fill="currentColor"/><path d="M98 70 l12 -3 M122 68 l12 3" ${NF} stroke-width="3.4"/><path d="M108 96 h12" ${NF} stroke-width="3.6"/></g>
+    <g class="a-q"><path d="M170 52 q0 -26 26 -26 q26 0 26 24 q0 16 -22 24 v12" ${NF} stroke-width="5.5"/><circle cx="198" cy="102" r="3.8" fill="currentColor"/></g>` },
+  /* 5. стоит, машет рукой, хвост, платье с полутоном */
+  { id: 'waver', vb: '0 0 270 390', svg: `
+    ${tube('M104 236 L96 340', 22, true)}<path d="M72 350 C80 330 120 328 132 344 C134 360 94 364 72 350Z" ${INK}/><path d="M90 349 q18 -9 34 -3" fill="none" stroke="var(--bg)" stroke-width="3.4" stroke-linecap="round"/>
+    ${tube('M138 236 L148 340', 22, true)}<path d="M134 350 C142 330 184 328 196 344 C198 360 156 364 134 350Z" ${INK}/><path d="M152 349 q18 -9 34 -3" fill="none" stroke="var(--bg)" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M70 122 C52 170 56 214 64 246 L150 246 C160 206 160 160 146 122 C128 108 90 108 70 122Z" ${INK}/><path d="M64 246 C90 258 126 258 150 246" ${NF} stroke-width="3.4" stroke="var(--bg)"/>
+    ${tube('M76 136 C60 182 62 212 68 236', 17)}
+    <g class="a-wave">${tube('M140 134 C170 130 182 112 186 88', 17)}<g class="a-hand">${tube('M186 88 L194 52', 16)}<ellipse cx="196" cy="40" rx="11" ry="13" ${PF}/><path d="M190 30 q6 -4 10 0" ${NF} stroke-width="3"/></g></g>
+    <g class="a-ponytail"><path d="M70 52 C40 52 30 90 44 124 C54 94 66 80 80 70Z" ${INK}/></g>
+    <g class="a-head"><path d="M80 80 C76 54 96 42 112 44 C132 46 144 62 140 82 C138 102 120 110 104 108 C90 106 82 94 80 80Z" ${PF}/><path d="M76 74 C74 44 104 32 126 42 C144 50 146 66 142 76 C130 58 100 56 76 74Z" ${INK}/><circle cx="100" cy="86" r="2.8" fill="currentColor"/><circle cx="124" cy="86" r="2.8" fill="currentColor"/><path d="M102 98 q10 9 22 0" ${NF} stroke-width="3.6"/></g>
+    <g class="a-mark"><path d="M216 78 q12 -6 16 -20 M222 100 h22 M216 120 l14 8" ${NF} stroke-width="4"/></g>` },
 ];
 
 export const PHRASES = [
@@ -83,7 +92,12 @@ export function createMascot({ auto = false } = {}) {
   fig.addEventListener('click', swap);
   bubble.addEventListener('click', say);
   setChar(); say();
+  /* «кипящая» линия: фильтр шероховатости переключается между тремя вариантами, как в рисованной анимации */
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let boil = 0, bi = 0;
+  const startBoil = () => { if (reduce || boil) return; boil = setInterval(() => { if (!box.isConnected) { clearInterval(boil); boil = 0; return; } bi = (bi + 1) % 3; const sv = fig.firstChild; if (sv) sv.style.filter = `url(#rough${bi + 1})`; }, 150); };
+  startBoil();
   if (auto) { timer = setInterval(() => { if (!box.isConnected) clearInterval(timer); else say(); }, 3200); }
-  box.stop = () => clearInterval(timer);
+  box.stop = () => { clearInterval(timer); clearInterval(boil); boil = 0; };
   return box;
 }

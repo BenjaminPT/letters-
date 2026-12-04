@@ -113,7 +113,7 @@ function applyRatioToCards() {
 
 let gridToken = 0;
 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
-async function renderGrid({ animate = false, loader = false } = {}) {
+async function renderGrid({ animate = false, loader = false, sequential = false } = {}) {
   const my = ++gridToken;
   const done = loader ? Loader.start() : () => {};
   try {
@@ -125,6 +125,13 @@ async function renderGrid({ animate = false, loader = false } = {}) {
     let t0 = performance.now();
     for (const { s } of order) {
       if (my !== gridToken) return;
+      if (sequential) {
+        const c = cards.get(s.id);
+        try { render(c.canvas, state, THUMB_W, s.id); } catch (e) { console.error('render failed', s.id, e); }
+        anim(c.btn, { opacity: [0.15, 1], scale: [0.86, 1], rotate: [-2.5, 0] }, { duration: 0.34, ease: [0.22, 1, 0.36, 1] });
+        await new Promise((r) => setTimeout(r, 38));
+        continue;
+      }
       try { render(cards.get(s.id).canvas, state, THUMB_W, s.id); } catch (e) { console.error('render failed', s.id, e); }
       if (performance.now() - t0 > 12) { await nextFrame(); t0 = performance.now(); }
     }
@@ -241,7 +248,7 @@ $$('input[name="ratio"]').forEach((r) => r.addEventListener('change', () => {
 $('#shuffle').addEventListener('click', () => {
   state.seed += 1; state.variants = {}; state.colors = {}; state.pos = {}; state.custom = {};
   anim($('#shuffle-icon'), { rotate: [0, 180] }, { duration: 0.45 });
-  renderGrid({ animate: true, loader: true });
+  renderGrid({ sequential: true });
 });
 
 /* ---------- редактор ---------- */
