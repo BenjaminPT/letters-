@@ -7,6 +7,7 @@ export const RATIOS = {
   '4:5': [4, 5],
   '1:1': [1, 1],
   '9:16': [9, 16],
+  '16:9': [16, 9],
 };
 
 /* ---------- реестр шрифтов (Google Fonts, у каждого есть запасная цепочка) ---------- */
@@ -197,14 +198,16 @@ function grade(ctx, x, y, w, h, o = {}) {
   if (w <= 0 || h <= 0) return;
   const id = ctx.getImageData(x, y, w, h);
   const d = id.data;
-  for (let i = 0; i < d.length; i += 4) {
-    let r = d[i], g = d[i + 1], b = d[i + 2];
-    const l = 0.299 * r + 0.587 * g + 0.114 * b;
-    r += (l - r) * gray; g += (l - g) * gray; b += (l - b) * gray;
-    if (tint) { r = (r * tint[0]) / 255; g = (g * tint[1]) / 255; b = (b * tint[2]) / 255; }
-    d[i] = (r - 128) * contrast + 128 + bright;
-    d[i + 1] = (g - 128) * contrast + 128 + bright;
-    d[i + 2] = (b - 128) * contrast + 128 + bright;
+  /* таблицы соответствия по каналам вместо вычислений на каждый пиксель */
+  const T = [0, 1, 2].map((c) => { const t = new Uint8ClampedArray(256), m = tint ? tint[c] / 255 : 1; for (let v = 0; v < 256; v++) t[v] = (v * m - 128) * contrast + 128 + bright; return t; });
+  const [TR, TG, TB] = T;
+  if (gray === 0) {
+    for (let i = 0; i < d.length; i += 4) { d[i] = TR[d[i]]; d[i + 1] = TG[d[i + 1]]; d[i + 2] = TB[d[i + 2]]; }
+  } else {
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2], l = 0.299 * r + 0.587 * g + 0.114 * b;
+      d[i] = TR[(r + (l - r) * gray) | 0]; d[i + 1] = TG[(g + (l - g) * gray) | 0]; d[i + 2] = TB[(b + (l - b) * gray) | 0];
+    }
   }
   ctx.putImageData(id, x, y);
 }
@@ -2057,7 +2060,7 @@ export function render(canvas, state, W, styleId = state.styleId, opts = {}) {
   KEEP_ORIG = !!state.origColor || flatAll;
   const fontId = (state.fonts || {})[id] || state.globalFont || style.font;
   const tr = Object.assign({ dx: 0, dy: 0, k: 1, r: 0 }, (state.tr || {})[id] || {});
-  const u = W / 1080;
+  const aspect = H / W, u = (W / 1080) * (aspect < 0.9 ? Math.max(0.5, aspect * 0.98) : 1);  /* в горизонтальных форматах кегль и отступы уменьшаются */
   const mode = (state.modes || {})[id] || 'fill';
   const lw = ((state.strokeW || {})[id] || 4) * u;
   const words = (state.words || {})[id] || {};

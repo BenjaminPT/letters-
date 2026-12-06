@@ -37,16 +37,22 @@ function anim(el, kf, opts = {}) {
   if (M && typeof M.animate === 'function') {
     try { return Promise.resolve(M.animate(el, kf, opts)).catch(() => {}); } catch (e) { /* fallthrough */ }
   }
-  const get = (k, i, d) => (kf[k] === undefined ? d : Array.isArray(kf[k]) ? kf[k][i] : kf[k]);
-  const frame = (i) => ({
-    opacity: get('opacity', i, 1),
-    transform: `translate(${get('x', i, 0)}px,${get('y', i, 0)}px) scale(${get('scale', i, 1)}) rotate(${get('rotate', i, 0)}deg)`,
-  });
+  /* запасной вариант на Web Animations API: любое число ключевых кадров, задержка, пружинная кривая */
+  const KEYS = ['opacity', 'x', 'y', 'scale', 'rotate'], DEF = { opacity: 1, x: 0, y: 0, scale: 1, rotate: 0 };
+  const n = Math.max(2, ...KEYS.map((k) => (Array.isArray(kf[k]) ? kf[k].length : 2)));
+  const val = (k, i) => {
+    const v = kf[k]; if (v === undefined) return DEF[k];
+    if (!Array.isArray(v)) return i === 0 ? DEF[k] : v;
+    return v[Math.min(i, v.length - 1)];
+  };
+  const frames = Array.from({ length: n }, (_, i) => ({ opacity: val('opacity', i), transform: `translate(${val('x', i)}px,${val('y', i)}px) scale(${val('scale', i)}) rotate(${val('rotate', i)}deg)` }));
+  const spr = opts.type === 'spring';
+  const easing = Array.isArray(opts.ease) ? `cubic-bezier(${opts.ease.join(',')})` : spr ? `cubic-bezier(.34,${1 + (opts.bounce ?? 0.18) * 2.2},.64,1)` : 'cubic-bezier(.22,1,.36,1)';
   try {
-    return el.animate([frame(0), frame(1)], {
-      duration: (opts.duration ?? 0.4) * 1000, delay: (opts.delay || 0) * 1000,
-      easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both',
-    }).finished.catch(() => {});
+    if (el.__a) el.__a.cancel();
+    const a = el.animate(frames, { duration: (spr ? (opts.visualDuration ?? 0.45) : (opts.duration ?? 0.4)) * 1000, delay: (opts.delay || 0) * 1000, easing, fill: 'both' });
+    el.__a = a;
+    return a.finished.catch(() => {});
   } catch (e) { return Promise.resolve(); }
 }
 const spring = { type: 'spring', visualDuration: 0.45, bounce: 0.18 };
@@ -109,6 +115,7 @@ function buildGrid() {
 function applyRatioToCards() {
   const [w, h] = RATIOS[state.ratio];
   cards.forEach(({ canvas }) => { canvas.style.aspectRatio = `${w} / ${h}`; });
+  const g = $('#grid') || $('.grid'); if (g) g.dataset.wide = w > h ? '1' : '0';
 }
 
 let gridToken = 0;
@@ -269,8 +276,18 @@ function usedFontIds() {
 }
 let lastHits = [];
 let guides = null;
+/* холст всегда точно по пропорциям кадра: без полей внутри элемента, чтобы касания попадали в нужную точку */
+function fitEditorCanvas() {
+  const st = edCanvas.parentElement; if (!st || !st.clientWidth) return;
+  const cs = getComputedStyle(st), pad = (a, b) => (parseFloat(cs[a]) || 0) + (parseFloat(cs[b]) || 0);
+  const aw = st.clientWidth - pad('paddingLeft', 'paddingRight'), ah = st.clientHeight - pad('paddingTop', 'paddingBottom'), r = edCanvas.width / edCanvas.height;
+  const w = Math.max(40, Math.min(aw, ah * r)), h = w / r;
+  edCanvas.style.width = w.toFixed(1) + 'px'; edCanvas.style.height = h.toFixed(1) + 'px';
+}
+new ResizeObserver(() => fitEditorCanvas()).observe(edCanvas.parentElement);
 function drawEditor() {
   const res = render(edCanvas, state, PREVIEW_W, state.styleId, { hits: true });
+  fitEditorCanvas();
   lastHits = res.hits; lastBoxes = res.boxes || [];
   if (guides) { const g = edCanvas.getContext('2d'); g.save(); g.lineWidth = 2; g.strokeStyle = '#ff2d9a'; g.setLineDash([8, 6]); if (guides.x != null) { g.beginPath(); g.moveTo(guides.x * edCanvas.width, 0); g.lineTo(guides.x * edCanvas.width, edCanvas.height); g.stroke(); } if (guides.y != null) { g.beginPath(); g.moveTo(0, guides.y * edCanvas.height); g.lineTo(edCanvas.width, guides.y * edCanvas.height); g.stroke(); } g.restore(); }
   /* подсветка выбранного (только в предпросмотре, в файл не попадает) */
@@ -1121,7 +1138,7 @@ async function openEditor(id, trigger) {
   document.body.classList.add('lock');
   $('#main').setAttribute('inert', ''); $('header.top').setAttribute('inert', '');
   if (trigger) { const r = trigger.getBoundingClientRect(); sheet.style.transformOrigin = `${r.left + r.width / 2}px ${r.top + r.height / 2}px`; }
-  anim(editor, { opacity: [0, 1] }, { duration: 0.2 });
+  anim(editor, { opacity: [0, 1], y: [18, 0], scale: [0.985, 1] }, { duration: 0.32 });
   anim(sheet, { opacity: [0, 1], scale: [0.9, 1] }, spring);
   $('#ed-close').focus();
   $('#ex-share').hidden = !(navigator.canShare && navigator.share);

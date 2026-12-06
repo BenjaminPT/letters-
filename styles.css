@@ -434,7 +434,7 @@ body { transition: background-color .25s ease, color .25s ease; letter-spacing: 
 @keyframes boing { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-8px) scale(1.08); } }
 @keyframes wave { from { transform: rotate(-22deg); } to { transform: rotate(24deg); } }
 @keyframes tap { 0%, 60%, 100% { transform: rotate(0); } 30% { transform: rotate(9deg); } }
-.loader { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; align-content: center; background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(6px); padding: var(--s5); }
+.loader { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; align-content: center; background: color-mix(in srgb, var(--bg) 94%, transparent); padding: var(--s5); }
 .loader .mx { width: min(78vw, 360px); }
 .loader .mx-svg { max-height: 46vh; }
 .loader[data-in="1"] { animation: lin .25s ease-out both; }
@@ -453,3 +453,21 @@ body { transition: background-color .25s ease, color .25s ease; letter-spacing: 
 @keyframes screen { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-2.4deg); } }
 @keyframes tail { from { transform: rotate(-7deg); } to { transform: rotate(8deg); } }
 @keyframes sip { 0%, 55%, 100% { transform: rotate(0); } 70%, 82% { transform: rotate(-9deg) translateY(-3px); } }
+
+/* v16: плавность */
+.grid > li { content-visibility: auto; contain-intrinsic-size: auto 280px; }
+.grid > li button { transition: transform .18s var(--ease-out), box-shadow .18s var(--ease-out); will-change: transform; }
+@media (hover: hover) { .grid > li button:hover { transform: translateY(-2px); } }
+.grid > li button:active { transform: scale(.975); transition-duration: .08s; }
+.tabpanel { will-change: opacity, transform; }
+.chip input:checked + span, .seg button[aria-pressed="true"] { transition: background-color .18s var(--ease-out), color .18s var(--ease-out); }
+.chip span, .seg button { transition: background-color .18s var(--ease-out), color .18s var(--ease-out), transform .12s var(--ease-out); }
+.chip:active span, .seg button:active { transform: scale(.96); }
+canvas { image-rendering: auto; }
+.ed-stage canvas, #ed-canvas { transform: translateZ(0); }
+.grid[data-wide="1"] { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) { .grid[data-wide="1"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .grid[data-wide="1"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.ed-stage { min-height: 0; }
+.ed-stage > #ed-canvas { position: absolute; inset: 0; margin: auto; max-width: none; max-height: none; object-fit: fill; }
