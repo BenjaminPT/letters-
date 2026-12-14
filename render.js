@@ -2,6 +2,8 @@
    Каждый стиль — функция draw(c). Текст рисуется внутри c.layer(), поэтому его можно
    двигать, масштабировать, поворачивать и превращать в контур. */
 
+import { drawVec } from './vectors.js';
+
 export const RATIOS = {
   '3:4': [3, 4],
   '4:5': [4, 5],
@@ -18,6 +20,9 @@ const FB = {
   serif: '"Playfair Display",Georgia,"Times New Roman",serif',
   mono: '"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace',
   cond: '"Oswald",Impact,"Arial Narrow",sans-serif',
+  slab: '"Bitter",Rockwell,"Roboto Slab",Georgia,serif',
+  disp: 'Georgia,"Times New Roman",serif',
+  type: '"IBM Plex Mono","Courier New",monospace',
 };
 
 export const FONTS = [
@@ -53,8 +58,65 @@ export const FONTS = [
   { id: 'laferme', label: 'La Ferme', fam: 'Rubik', w: 900, gf: 'Rubik:wght@900', kind: 'Авторский · по образцу (A–G, L, M, P–V, 0–6)', fb: FB.blob, glyphs: 'laferme', alias: { O: '0', I: '1', Z: '2' }, fx: { rot: 0.05, sx: 0.06, sy: 0.08, skew: 0.08, dy: 0.02, dx: 0, grow: 0.06, gap: 0.03 } },
   { id: 'scrawl', label: 'Scrawl', fam: 'Neucha', w: 400, gf: 'Neucha', kind: 'Авторский · маркер', fb: FB.hand, fx: { rot: 0.1, sx: 0.1, sy: 0.18, skew: 0.1, dy: 0.08, dx: 0, grow: 0.035, gap: 0.03 } },
   { id: 'bagel', label: 'Bagel Fat One', fam: 'Bagel Fat One', w: 400, gf: 'Bagel+Fat+One', kind: 'Пухлый', fb: FB.blob },
+  { id: 'bitter', label: 'Bitter', fam: 'Bitter', w: 800, gf: 'Bitter:wght@700;800', kind: 'Брусковый', fb: FB.slab },
+  { id: 'robotoslab', label: 'Roboto Slab', fam: 'Roboto Slab', w: 800, gf: 'Roboto+Slab:wght@700;800', kind: 'Брусковый', fb: FB.slab },
+  { id: 'alfa', label: 'Alfa Slab One', fam: 'Alfa Slab One', w: 400, gf: 'Alfa+Slab+One', kind: 'Плакатный брусок', fb: FB.slab },
+  { id: 'podkova', label: 'Podkova', fam: 'Podkova', w: 700, gf: 'Podkova:wght@700', kind: 'Брусковый', fb: FB.slab },
+  { id: 'zilla', label: 'Zilla Slab', fam: 'Zilla Slab', w: 700, gf: 'Zilla+Slab:wght@600;700', kind: 'Брусковый', fb: FB.slab },
+  { id: 'fraunces', label: 'Fraunces', fam: 'Fraunces', w: 700, gf: 'Fraunces:wght@600;800', kind: 'Современный серьёзный', fb: FB.serif },
+  { id: 'gloock', label: 'Gloock', fam: 'Gloock', w: 400, gf: 'Gloock', kind: 'Контрастный дисплей', fb: FB.serif },
+  { id: 'instrument', label: 'Instrument Serif', fam: 'Instrument Serif', w: 400, gf: 'Instrument+Serif', kind: 'Журнальный', fb: FB.serif },
+  { id: 'dmserif', label: 'DM Serif Display', fam: 'DM Serif Display', w: 400, gf: 'DM+Serif+Display', kind: 'Контрастный дисплей', fb: FB.serif },
+  { id: 'abril', label: 'Abril Fatface', fam: 'Abril Fatface', w: 400, gf: 'Abril+Fatface', kind: 'Жирный дидон', fb: FB.serif },
+  { id: 'bodoni', label: 'Bodoni Moda', fam: 'Bodoni Moda', w: 600, gf: 'Bodoni+Moda:wght@600', kind: 'Дидон', fb: FB.serif },
+  { id: 'lora', label: 'Lora', fam: 'Lora', w: 600, gf: 'Lora:wght@500;600', kind: 'Книжный', fb: FB.serif },
+  { id: 'spectral', label: 'Spectral', fam: 'Spectral', w: 600, gf: 'Spectral:wght@600', kind: 'Книжный', fb: FB.serif },
+  { id: 'oldstd', label: 'Old Standard TT', fam: 'Old Standard TT', w: 700, gf: 'Old+Standard+TT:wght@700', kind: 'Классика', fb: FB.serif },
+  { id: 'oranienbaum', label: 'Oranienbaum', fam: 'Oranienbaum', w: 400, gf: 'Oranienbaum', kind: 'Классика', fb: FB.serif },
+  { id: 'cinzel', label: 'Cinzel', fam: 'Cinzel', w: 600, gf: 'Cinzel:wght@600', kind: 'Капитель', fb: FB.serif },
+  { id: 'spacegrot', label: 'Space Grotesk', fam: 'Space Grotesk', w: 700, gf: 'Space+Grotesk:wght@500;700', kind: 'Гротеск', fb: FB.sans },
+  { id: 'syne', label: 'Syne', fam: 'Syne', w: 800, gf: 'Syne:wght@700;800', kind: 'Арт-гротеск', fb: FB.sans },
+  { id: 'archivoblack', label: 'Archivo Black', fam: 'Archivo Black', w: 400, gf: 'Archivo+Black', kind: 'Жирный гротеск', fb: FB.sans },
+  { id: 'archivo', label: 'Archivo', fam: 'Archivo', w: 800, gf: 'Archivo:wght@600;800', kind: 'Гротеск', fb: FB.sans },
+  { id: 'anton', label: 'Anton', fam: 'Anton', w: 400, gf: 'Anton', kind: 'Сжатый плакатный', fb: FB.cond },
+  { id: 'bigshoulders', label: 'Big Shoulders', fam: 'Big Shoulders Display', w: 800, gf: 'Big+Shoulders+Display:wght@800', kind: 'Сжатый плакатный', fb: FB.cond },
+  { id: 'manrope', label: 'Manrope', fam: 'Manrope', w: 800, gf: 'Manrope:wght@700;800', kind: 'Гротеск', fb: FB.sans },
+  { id: 'onest', label: 'Onest', fam: 'Onest', w: 800, gf: 'Onest:wght@600;800', kind: 'Гротеск', fb: FB.sans },
+  { id: 'golos', label: 'Golos Text', fam: 'Golos Text', w: 800, gf: 'Golos+Text:wght@600;800', kind: 'Гротеск', fb: FB.sans },
+  { id: 'geologica', label: 'Geologica', fam: 'Geologica', w: 700, gf: 'Geologica:wght@700', kind: 'Гротеск', fb: FB.sans },
+  { id: 'jost', label: 'Jost', fam: 'Jost', w: 600, gf: 'Jost:wght@600', kind: 'Геометрия', fb: FB.sans },
+  { id: 'tektur', label: 'Tektur', fam: 'Tektur', w: 700, gf: 'Tektur:wght@700', kind: 'Техно', fb: FB.sans },
+  { id: 'rubikmono', label: 'Rubik Mono One', fam: 'Rubik Mono One', w: 400, gf: 'Rubik+Mono+One', kind: 'Широкий жирный', fb: FB.sans },
+  { id: 'dela', label: 'Dela Gothic One', fam: 'Dela Gothic One', w: 400, gf: 'Dela+Gothic+One', kind: 'Широкий жирный', fb: FB.sans },
+  { id: 'bungee', label: 'Bungee', fam: 'Bungee', w: 400, gf: 'Bungee', kind: 'Вывеска', fb: FB.sans },
+  { id: 'monoton', label: 'Monoton', fam: 'Monoton', w: 400, gf: 'Monoton', kind: 'Неон-линия', fb: FB.sans },
+  { id: 'shrikhand', label: 'Shrikhand', fam: 'Shrikhand', w: 400, gf: 'Shrikhand', kind: 'Ретро-курсив', fb: FB.disp },
+  { id: 'lobster', label: 'Lobster', fam: 'Lobster', w: 400, gf: 'Lobster', kind: 'Ретро-скрипт', fb: FB.hand },
+  { id: 'pacifico', label: 'Pacifico', fam: 'Pacifico', w: 400, gf: 'Pacifico', kind: 'Ретро-скрипт', fb: FB.hand },
+  { id: 'permanent', label: 'Permanent Marker', fam: 'Permanent Marker', w: 400, gf: 'Permanent+Marker', kind: 'Маркер', fb: FB.hand },
+  { id: 'caveatbrush', label: 'Caveat Brush', fam: 'Caveat Brush', w: 400, gf: 'Caveat+Brush', kind: 'Кисть', fb: FB.hand },
+  { id: 'rye', label: 'Rye', fam: 'Rye', w: 400, gf: 'Rye', kind: 'Вестерн', fb: FB.disp },
+  { id: 'imfell', label: 'IM Fell English', fam: 'IM Fell English', w: 400, gf: 'IM+Fell+English', kind: 'Старая печать', fb: FB.serif },
+  { id: 'elite', label: 'Special Elite', fam: 'Special Elite', w: 400, gf: 'Special+Elite', kind: 'Печатная машинка', fb: FB.type },
+  { id: 'spacemono', label: 'Space Mono', fam: 'Space Mono', w: 700, gf: 'Space+Mono:wght@400;700', kind: 'Моно', fb: FB.mono },
+  { id: 'jetbrains', label: 'JetBrains Mono', fam: 'JetBrains Mono', w: 700, gf: 'JetBrains+Mono:wght@500;700', kind: 'Моно', fb: FB.mono },
+  { id: 'dmmono', label: 'DM Mono', fam: 'DM Mono', w: 500, gf: 'DM+Mono:wght@400;500', kind: 'Моно', fb: FB.mono },
+  { id: 'sharetech', label: 'Share Tech Mono', fam: 'Share Tech Mono', w: 400, gf: 'Share+Tech+Mono', kind: 'Моно, техно', fb: FB.mono },
+  { id: 'vt323', label: 'VT323', fam: 'VT323', w: 400, gf: 'VT323', kind: 'Пиксельный терминал', fb: FB.mono },
+  { id: 'pixel', label: 'Press Start 2P', fam: 'Press Start 2P', w: 400, gf: 'Press+Start+2P', kind: 'Пиксельный', fb: FB.mono },
 ];
 const FMAP = Object.fromEntries(FONTS.map((f) => [f.id, f]));
+
+/* шрифты подключаются по требованию: стартовая загрузка не растёт, сколько бы их ни было */
+const linked = new Set();
+export function linkFont(id) {
+  const f = FMAP[id];
+  if (!f || linked.has(id) || typeof document === 'undefined') return;
+  linked.add(id);
+  const l = document.createElement('link');
+  l.rel = 'stylesheet'; l.href = `https://fonts.googleapis.com/css2?family=${f.gf}&display=swap`;
+  document.head.append(l);
+}
 
 export function fontCss(id, s, w) {
   const f = FMAP[id] || FMAP.inter;
@@ -109,7 +171,7 @@ export function ensureFonts(text = '', ids = null) {
   const p = ensureFontsRaw(text, ids); fontMemo.set(key, p); return p;
 }
 async function ensureFontsRaw(text = '', ids = null) {
-  (ids || []).forEach((id) => loadGlyphs(id));
+  (ids || []).forEach((id) => { linkFont(id); loadGlyphs(id); });
   await Promise.all((ids || []).map((id) => glPending.get(id)).filter(Boolean));
   if (!document.fonts || !document.fonts.load) return;
   const sample = (text + ' AaЯя0123').slice(0, 200);
@@ -1896,6 +1958,405 @@ export const STYLES = [
         L.lines.forEach((ln, i) => ctx.fillText(ln, 0, -th / 2 + lh * (i + 0.5)));
         ctx.restore();
       });
+    },
+  },
+
+  /* ================= v17: трендовые шаблоны для SMM + векторные рисунки ================= */
+
+  /* 35. Retro Poster — тёплый киноплакат: крупный брусок, плашки цвета, фото в рамке, титры колонками */
+  {
+    id: 'retro', name: 'Retro Poster', note: 'Тёплый плакат: брусок, плашки цвета, фото в рамке, титры', font: 'bitter',
+    positions: [],
+    pals: [{ bg: '#fbefe3', fg: '#2e2b28', acc: '#4b4f94' }, { bg: '#e9efdf', fg: '#1f2a1f', acc: '#2f5d50' }, { bg: '#18233b', fg: '#f3e9d2', acc: '#e5b567' }, { bg: '#f1d9d3', fg: '#3a1d1d', acc: '#8e2f3a' }],
+    draw(c) {
+      const { ctx, W, H, u, photo, pal } = c, dr = mulberry32(c.seed * 31 + 7);
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); grain(ctx, W, H, 0.06);
+      const mx = W * 0.062, px = mx, pw = W - mx * 2, py = H * 0.235, ph = H * 0.585;
+      ctx.save(); ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip(); coverRect(ctx, photo, px, py, pw, ph); ctx.restore();
+      grade(ctx, px, py, pw, ph, { contrast: 1.04, bright: -4 });
+      const sw = [pal.acc, mixHex(pal.acc, pal.bg, 0.5), mixHex(pal.acc, '#000000', 0.5)];
+      const sx = W * 0.7, sy = H * 0.1, shh = H * 0.014, sww = (W - mx - sx) / 3;
+      sw.forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(sx + i * sww, sy, sww + 0.5, shh); });
+      ctx.fillStyle = pal.fg; ctx.textBaseline = 'alphabetic';
+      const cap = c.sub && !c.hidden ? subParts(c.sub) : c.hidden ? [] : ['Created by', pick(dr, NAMES)];
+      ctx.textAlign = 'right'; ctx.font = fontCss('bitter', 24 * u, 800);
+      cap.slice(0, 2).forEach((t, i) => ctx.fillText(t, W - mx, py - 38 * u + i * 27 * u));
+      if (!c.hidden) {
+        ctx.textAlign = 'left'; ctx.font = `italic 800 ${22 * u}px "Bitter",Georgia,serif`;
+        ctx.fillText('Starring:', mx, py + ph + H * 0.03);
+        ctx.textAlign = 'right'; ctx.font = `italic 800 ${34 * u}px "Bitter",Georgia,serif`;
+        ctx.fillText(String(2004 + Math.floor(dr() * 22)), W - mx, py + ph + H * 0.032);
+        ctx.textAlign = 'center'; ctx.font = fontCss('bitter', 14.5 * u, 800);
+        const cw = (W - mx * 2) / 4;
+        for (let i = 0; i < 4; i++) wrapWords(ctx, ctx.font, `${pick(dr, NAMES)} as ${pick(dr, NAMES)}`, cw * 0.84).slice(0, 2).forEach((ln, k) => ctx.fillText(ln, mx + cw * (i + 0.5), H * 0.905 + k * 18 * u));
+      }
+      const L = layoutBlock(ctx, (s) => c.fm(s, 800), oneLine(c.text), W * 0.6, 150 * u, 40 * u, 2);
+      const lh = L.size * 0.98, size = Math.min(L.size, (H * 0.15) / (L.lines.length * 0.98));
+      c.layer(() => {
+        ctx.fillStyle = pal.fg; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = c.fm(size, 800);
+        L.lines.forEach((ln, i) => ctx.fillText(ln, mx, H * 0.055 + size * 0.9 + lh * (size / L.size) * i));
+      });
+    },
+  },
+
+  /* 36. Snowline — афиша тура: фото сверху, абзац и гигантский заголовок на нём, ниже серый список городов с датами */
+  {
+    id: 'snow', name: 'Snowline Tour', note: 'Фото-шапка, белый заголовок, серый список городов и дат', font: 'archivo',
+    positions: [],
+    pals: [{ bg: '#ffffff', fg: '#b3b5c1', acc: '#ffffff' }, { bg: '#0e1116', fg: '#5d6472', acc: '#f4f6fa' }, { bg: '#f2e9dc', fg: '#b59f86', acc: '#ffffff' }],
+    draw(c) {
+      const { ctx, W, H, u, photo, pal } = c, dr = mulberry32(c.seed * 31 + 7);
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+      const ph = H * 0.5;
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, ph); ctx.clip(); coverRect(ctx, photo, 0, 0, W, ph, 0.5, 0.4); ctx.restore();
+      grade(ctx, 0, 0, W, ph, { contrast: 1.06, bright: 6, tint: [222, 238, 255] });
+      const mx = W * 0.045;
+      ctx.fillStyle = pal.acc; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+      if (!c.hidden) {
+        ctx.font = fontCss('archivo', 27 * u, 500); ctx.fillText('Your portal to the peaks.', mx, H * 0.05);
+        const para = lorem(dr, 30);
+        wrapWords(ctx, fontCss('archivo', 30 * u, 500), para, W * 0.93).slice(0, 4).forEach((ln, i) => ctx.fillText(ln, mx, H * 0.255 + i * 31 * u));
+      }
+      const L = layoutBlock(ctx, (s) => c.fm(s, 700), oneLine(c.text), W * 0.93, 210 * u, 50 * u, 1);
+      c.layer(() => { ctx.fillStyle = pal.acc; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = c.fm(L.size, 700); ctx.fillText(L.lines[0], mx, ph - L.size * 0.1); });
+      const rows = c.sub ? subParts(c.sub).slice(0, 5) : c.hidden ? [] : ['Milano,', 'Cortina,', 'Livigno,', 'Verona'];
+      if (rows.length) {
+        const top = ph + H * 0.005, bot = H * 0.995, avail = bot - top;
+        let size = 160 * u;
+        for (let i = 0; i < 40; i++) { ctx.font = c.fm(size, 700); const wmax = Math.max(...rows.map((t) => ctx.measureText(t).width)); if (wmax <= W * 0.7 && rows.length * size * 0.9 <= avail) break; size *= 0.94; }
+        ctx.fillStyle = pal.fg; ctx.textAlign = 'left'; ctx.font = c.fm(size, 700);
+        const step = Math.min(size * 0.9, avail / rows.length);
+        rows.forEach((t, i) => {
+          const y = top + step * (i + 0.86);
+          ctx.fillText(t, mx, y);
+          const m = 1 + Math.floor(dr() * 11), d = 1 + Math.floor(dr() * 20), p = (v) => String(v).padStart(2, '0');
+          ctx.font = fontCss('archivo', 26 * u, 700);
+          ctx.fillText(`${p(d)}.${p(m)}-${p(d + 6)}.${p(m)}`, W * 0.79, y - step * 0.66 + 26 * u);
+          ctx.fillText('2026', W * 0.79, y - step * 0.66 + 54 * u);
+          ctx.font = c.fm(size, 700);
+        });
+      }
+    },
+  },
+
+  /* 37. Line Flyer — афиша с линейной иллюстрацией и моно-шрифтом, вертикальные подписи по краям */
+  {
+    id: 'lineart', name: 'Line Flyer', note: 'Линейный рисунок, моно-заголовок, вертикальные подписи', font: 'sharetech', aux: ['spacemono'],
+    positions: [],
+    pals: [{ bg: '#ffffff', fg: '#2a2422', acc: '#2a2422' }, { bg: '#f6f1e6', fg: '#1d1b19', acc: '#c8412b' }, { bg: '#1b1b1b', fg: '#f2efe6', acc: '#f2efe6' }, { bg: '#cfe0f2', fg: '#14213d', acc: '#14213d' }],
+    draw(c) {
+      const { ctx, W, H, u, pal } = c, dr = mulberry32(c.seed * 31 + 7);
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); grain(ctx, W, H, isDark(pal.bg) ? 0.05 : 0.08);
+      const parts = c.sub && !c.hidden ? subParts(c.sub) : [];
+      const bottom = c.hidden ? '' : parts[0] || 'Wine & Sound';
+      const left = c.hidden ? '' : parts[1] || pick(dr, PLACES).replace(' · ', ', ');
+      const right = c.hidden ? '' : parts[2] || 'Music selection by ' + pick(dr, NAMES);
+      const art = 'pour';
+      drawVec(ctx, art, W * 0.14, H * 0.2, W * 0.8, H * 0.66, { ink: pal.fg, acc: pal.acc, bg: pal.bg, lw: 8 * u, rot: 0.02 });
+      ctx.fillStyle = pal.fg; ctx.textBaseline = 'middle';
+      ctx.font = fontCss('spacemono', 26 * u, 700);
+      if (left) { ctx.save(); ctx.translate(W * 0.048, H * 0.54); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillText(left, 0, 0); ctx.restore(); }
+      if (right) { ctx.save(); ctx.translate(W * 0.955, H * 0.64); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillText(right, 0, 0); ctx.restore(); }
+      if (bottom) { const s = fitSize(ctx, (z) => c.fm(z, 400), bottom, W * 0.82, 110 * u, 24 * u); ctx.font = c.fm(s, 400); ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; ctx.fillText(bottom, W * 0.965, H * 0.975); }
+      const L = layoutBlock(ctx, (s) => c.fm(s, 400), oneLine(c.text), W * 0.8, 120 * u, 40 * u, 2);
+      c.layer(() => {
+        ctx.fillStyle = pal.fg; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = c.fm(L.size, 400);
+        L.lines.forEach((ln, i) => ctx.fillText(ln, W * 0.1, H * 0.012 + L.size * 0.95 + L.size * 1.02 * i));
+      });
+    },
+  },
+
+  /* 38. Magazine Kite — журнальная обложка: огромное строчное название, фото, три колонки внизу */
+  {
+    id: 'kite', name: 'Magazine Cover', note: 'Журнал: огромное строчное название, фото, три колонки', font: 'gloock',
+    positions: [],
+    pals: [{ bg: '#e9e6df', fg: '#161412', acc: '#161412' }, { bg: '#efe3d3', fg: '#2b1d14', acc: '#9a4a2c' }, { bg: '#dfe6ea', fg: '#10202c', acc: '#10202c' }, { bg: '#161616', fg: '#f2efe8', acc: '#f2efe8' }],
+    draw(c) {
+      const { ctx, W, H, u, photo, pal } = c, dr = mulberry32(c.seed * 31 + 7);
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); grain(ctx, W, H, 0.07);
+      const px = W * 0.03, pw = W * 0.94, py = H * 0.25, ph = H * 0.615;
+      ctx.save(); ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip(); coverRect(ctx, photo, px, py, pw, ph); ctx.restore();
+      grade(ctx, px, py, pw, ph, { contrast: 0.96, bright: 8, gray: 0.12 });
+      ctx.fillStyle = pal.acc; ctx.strokeStyle = pal.acc; ctx.lineWidth = Math.max(1, 1.6 * u);
+      const oy = H * 0.052; ctx.beginPath(); ctx.arc(W * 0.045, oy, 9 * u, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(W * 0.045, oy); ctx.lineTo(W * 0.36, oy); ctx.stroke();
+      ctx.beginPath(); ctx.arc(W * 0.36, oy, 9 * u, 0, 7); ctx.fill();
+      ctx.fillStyle = pal.fg; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+      const parts = c.sub && !c.hidden ? subParts(c.sub) : [];
+      if (!c.hidden) {
+        ctx.font = F.grot(12 * u, 800); ctx.fillText((parts[0] || 'FLIGHT').toUpperCase(), W * 0.075, H * 0.115);
+        ctx.font = F.grot(10 * u, 500); ctx.globalAlpha = 0.85;
+        wrapWords(ctx, ctx.font, parts[1] || lorem(dr, 16), W * 0.2).slice(0, 6).forEach((ln, i) => ctx.fillText(ln, W * 0.075, H * 0.135 + i * 13 * u));
+        ctx.globalAlpha = 1;
+        ctx.fillRect(W * 0.03, H * 0.905, W * 0.94, Math.max(1, 1.4 * u));
+        const cols = [parts[2] || 'Dimensions', parts[3] || 'Portfolio', parts[4] || 'Interview'];
+        cols.forEach((t, i) => {
+          const x = W * (0.07 + i * 0.335);
+          ctx.font = F.grot(10 * u, 800); ctx.fillText(t.toUpperCase(), x, H * 0.935);
+          ctx.font = F.grot(9.5 * u, 500); ctx.globalAlpha = 0.8;
+          wrapWords(ctx, ctx.font, lorem(dr, 9).toUpperCase(), W * 0.24).slice(0, 3).forEach((ln, k) => ctx.fillText(ln, x, H * 0.952 + k * 12 * u));
+          ctx.globalAlpha = 1;
+        });
+      }
+      const title = oneLine(c.text).toLowerCase();
+      const L = layoutBlock(ctx, (s) => c.fm(s, 400), title, W * 0.7, 360 * u, 70 * u, 1);
+      const size = Math.min(L.size, H * 0.2);
+      c.layer(() => { ctx.fillStyle = pal.fg; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; ctx.font = c.fm(size, 400); ctx.fillText(L.lines[0], W * 0.975, H * 0.2); });
+    },
+  },
+
+  /* 39. Now Poster — бумажный плакат на тёмном поле: колонки, линейки, гигантский заголовок, фото */
+  {
+    id: 'nowposter', name: 'Paper Poster', note: 'Лист на тёмном фоне: колонки, линейки, гигантский заголовок', font: 'bigshoulders',
+    positions: [],
+    pals: [{ bg: '#0a0a0a', fg: '#0e0e0e', acc: '#f2f0ea' }, { bg: '#1d3b2f', fg: '#142a21', acc: '#efe8d6' }, { bg: '#17171c', fg: '#1b1730', acc: '#d9cdfa' }, { bg: '#e7e1d6', fg: '#1a1a1a', acc: '#ffffff' }],
+    draw(c) {
+      const { ctx, W, H, u, photo, pal } = c, dr = mulberry32(c.seed * 31 + 7);
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+      const ph = H * 0.8, pw = Math.min(W * 0.8, ph * 0.74), px = (W - pw) / 2, py = (H - ph) / 2;
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 24 * u; ctx.shadowOffsetY = 6 * u; ctx.fillStyle = pal.acc; ctx.fillRect(px, py, pw, ph); ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip(); grain(ctx, W, H, 0.12); ctx.restore();
+      const m = pw * 0.03, ix = px + m, iw = pw - m * 2, r1 = py + ph * 0.215, r2 = py + ph * 0.475;
+      const ink = pal.fg;
+      ctx.fillStyle = ink; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+      if (!c.hidden) {
+        ctx.font = fontCss('spacemono', Math.max(5, pw * 0.0125), 400);
+        const cw = iw * 0.3;
+        [0, 1, 2].forEach((i) => wrapWords(ctx, ctx.font, lorem(dr, 22), cw).slice(0, 6).forEach((ln, k) => ctx.fillText(ln, ix + i * iw * 0.36 + (i === 2 ? iw * 0.02 : 0), py + ph * 0.045 + k * pw * 0.016)));
+        ctx.font = fontCss('spacemono', Math.max(5, pw * 0.0135), 700);
+        ctx.fillText(c.sub || 'Now or never.', ix, py + ph * 0.18);
+      }
+      ctx.fillRect(ix, r1, iw, Math.max(1, u * 1.4)); ctx.fillRect(ix, r2, iw, Math.max(1, u * 1.4));
+      const gap = r2 - r1;
+      const text = oneLine(c.text).toUpperCase();
+      const L = layoutBlock(ctx, (s) => c.fm(s, 800), text, iw, gap / 0.78, 20 * u, 1);
+      const size = Math.min(L.size, gap / 0.78);
+      c.layer(() => { ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.font = c.fm(size, 800); ctx.fillText(L.lines[0], ix + iw / 2, r2 - gap * 0.05); });
+      const fy = r2 + Math.max(1, u * 1.4), fh = py + ph - m - fy;
+      ctx.save(); ctx.beginPath(); ctx.rect(ix, fy, iw, fh); ctx.clip(); coverRect(ctx, photo, ix, fy, iw, fh, 0.5, 0.5); ctx.restore();
+      grade(ctx, ix, fy, iw, fh, { contrast: 1.04 });
+      ctx.fillStyle = ink; ctx.fillRect(ix, py + ph - m, iw, Math.max(1, u * 1.4));
+    },
+  },
+
+  /* 40. Happy Hours — зернистый цвет, контурная бутылка и штопор, крупный заголовок, моно-подписи */
+  {
+    id: 'happy', name: 'Happy Hours', note: 'Зерно, контурные бутылка и штопор, моно-подписи по углам', font: 'fraunces', aux: ['plex'],
+    positions: ['top', 'mid', 'bot'],
+    pals: [{ bg: '#8e1a2b', fg: '#f2efe6', acc: '#e8a6b0' }, { bg: '#1f3d2e', fg: '#f1ecd8', acc: '#9bc4a4' }, { bg: '#2b2a6b', fg: '#f6efe0', acc: '#9aa3f0' }, { bg: '#d9482b', fg: '#fff3df', acc: '#ffd2b0' }],
+    draw(c) {
+      const { ctx, W, H, u, pal } = c, dr = mulberry32(c.seed * 31 + 7);
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); grain(ctx, W, H, 0.2);
+      drawVec(ctx, 'bottle', W * 0.44, H * 0.04, W * 0.6, H * 0.9, { ink: pal.acc, acc: pal.acc, bg: 'rgba(0,0,0,0)', lw: 11 * u, rot: 0.2, alpha: 0.55 });
+      drawVec(ctx, 'corkscrew', W * 0.04, H * 0.14, W * 0.5, H * 0.34, { ink: pal.acc, acc: pal.acc, bg: 'rgba(0,0,0,0)', lw: 11 * u, rot: -0.7, alpha: 0.55 });
+      const p = c.sub && !c.hidden ? subParts(c.sub) : [];
+      const tl = c.hidden ? [] : [p[0] || 'OPEN:', p[1] || '17:00 – 23:00'], tr = c.hidden ? [] : [p[2] || 'LETTERS', p[3] || 'BAR'], bl = c.hidden ? [] : [p[4] || 'THU:', p[5] || 'WINE −50%'];
+      ctx.fillStyle = pal.fg; ctx.textBaseline = 'alphabetic'; ctx.font = fontCss('plex', 41 * u, 500);
+      tl.forEach((t, i) => { ctx.textAlign = 'left'; ctx.fillText(t.toUpperCase(), W * 0.1, H * 0.06 + i * 48 * u); });
+      tr.forEach((t, i) => { ctx.textAlign = 'right'; ctx.fillText(t.toUpperCase(), W * 0.9, H * 0.06 + i * 48 * u); });
+      bl.forEach((t, i) => { ctx.textAlign = 'left'; ctx.fillText(t.toUpperCase(), W * 0.1, H * 0.9 + i * 48 * u); });
+      const L = layoutBlock(ctx, (s) => c.fm(s, 800), oneLine(c.text).toUpperCase(), W * 0.78, 230 * u, 50 * u, 3);
+      const lh = L.size * 1.0, th = L.lines.length * lh, cy = posFrac(c, 0.56, { top: 0.32, mid: 0.52, bot: 0.74 }) * H;
+      c.layer(() => {
+        ctx.save(); ctx.translate(W * 0.1, cy); ctx.rotate(-0.045);
+        ctx.fillStyle = pal.fg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = c.fm(L.size, 800);
+        L.lines.forEach((ln, i) => ctx.fillText(ln, i * L.size * 0.5, -th / 2 + lh * (i + 0.5)));
+        ctx.restore();
+      });
+    },
+  },
+
+  /* 41. Sticker Pop — фото + пухлый заголовок с цветной тенью и векторные стикеры */
+  {
+    id: 'stickers', name: 'Sticker Pop', note: 'Фото, заголовок с тенью, стикеры: искра, взрыв, смайл, сердце', font: 'shrikhand', aux: ['spacemono'],
+    positions: ['top', 'mid', 'bot'],
+    pals: [{ fg: '#ffffff', acc: '#ffd23f' }, { fg: '#111111', acc: '#ff5fa2' }, { fg: '#fff3f7', acc: '#7cf3c9' }, { fg: '#ffffff', acc: '#ff6a2b' }],
+    draw(c) {
+      const { ctx, W, H, u, photo, pal } = c, dr = mulberry32(c.seed * 31 + 7);
+      coverRect(ctx, photo, 0, 0, W, H); grade(ctx, 0, 0, W, H, { contrast: 1.08, bright: -8 });
+      const st = { ink: '#111111', acc: pal.acc, bg: '#ffffff', lw: 5 * u };
+      const L = layoutBlock(ctx, (s) => c.fm(s, 400), oneLine(c.text), W * 0.84, 210 * u, 60 * u, 3);
+      const lh = L.size * 1.0, th = L.lines.length * lh, cy = posFrac(c, 0.62, { top: 0.3, mid: 0.5, bot: 0.72 }) * H;
+      c.layer(() => {
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = c.fm(L.size, 400); ctx.lineJoin = 'round';
+        ctx.save(); ctx.translate(0, 0);
+        ctx.fillStyle = '#111111'; L.lines.forEach((ln, i) => ctx.fillText(ln, W / 2 + L.size * 0.045, cy - th / 2 + lh * (i + 0.5) + L.size * 0.05));
+        ctx.restore();
+        ctx.fillStyle = pal.acc; L.lines.forEach((ln, i) => ctx.fillText(ln, W / 2 + L.size * 0.025, cy - th / 2 + lh * (i + 0.5) + L.size * 0.03));
+        ctx.fillStyle = pal.fg; L.lines.forEach((ln, i) => ctx.fillText(ln, W / 2, cy - th / 2 + lh * (i + 0.5)));
+      });
+      const s1 = W * 0.17;
+      drawVec(ctx, 'sparkle', W * 0.07, H * 0.07, s1, s1, { ...st, rot: -0.2 });
+      drawVec(ctx, 'sparkle', W * 0.8, H * 0.5 - (cy > H * 0.55 ? H * 0.24 : -H * 0.2), s1 * 0.55, s1 * 0.55, { ...st, lw: 4 * u, rot: 0.3 });
+      const bx = W * 0.66, by = H * 0.045, bs = W * 0.28;
+      drawVec(ctx, 'burst', bx, by, bs, bs, { ...st, rot: 0.15 });
+      if (!c.hidden) {
+        ctx.save(); ctx.translate(bx + bs / 2, by + bs / 2); ctx.rotate(0.15); ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const tag = (c.sub || 'NEW').toUpperCase().slice(0, 12); ctx.font = fontCss('spacemono', fitSize(ctx, (z) => fontCss('spacemono', z, 700), tag, bs * 0.58, 40 * u, 12 * u), 700); ctx.fillText(tag, 0, 0); ctx.restore();
+      }
+      const m1 = Math.min(W, H * 0.9);
+      drawVec(ctx, 'smile', W * 0.06, H * 0.95 - m1 * 0.16, m1 * 0.16, m1 * 0.16, { ...st, rot: -0.15 });
+      drawVec(ctx, 'heart', W * 0.78, H * 0.95 - m1 * 0.15, m1 * 0.15, m1 * 0.15, { ...st, rot: 0.2 });
+      drawVec(ctx, 'arrow', W * 0.28, H * 0.95 - m1 * 0.12, m1 * 0.3, m1 * 0.12, { ink: pal.fg, acc: pal.fg, bg: 'rgba(0,0,0,0)', lw: 6 * u, rot: -0.05 });
+    },
+  },
+
+  /* 42. Retro Sun — закат: ретро-солнце с полосами, волны, плотный заголовок и моно-подпись */
+  {
+    id: 'sunset', name: 'Retro Sun', note: 'Закат: полосатое солнце, волны, плотный заголовок', font: 'syne', aux: ['spacemono'],
+    positions: ['top', 'mid', 'bot'],
+    pals: [{ fg: '#fff1d6', acc: '#ff7a3d' }, { fg: '#eafff6', acc: '#5cf0c0' }, { fg: '#ffffff', acc: '#ff4fa3' }, { fg: '#fff6e0', acc: '#ffc928' }],
+    draw(c) {
+      const { ctx, W, H, u, photo, pal } = c, dr = mulberry32(c.seed * 31 + 7);
+      coverRect(ctx, photo, 0, 0, W, H); grade(ctx, 0, 0, W, H, { gray: 0.55, contrast: 1.1, bright: -22, tint: [255, 226, 205] });
+      const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(20,0,40,.35)'); gr.addColorStop(0.5, 'rgba(20,0,40,.05)'); gr.addColorStop(1, 'rgba(20,0,40,.7)');
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+      const sx = W / 2, sy = H * 0.3, sr = Math.min(W, H) * 0.24;
+      const sg = ctx.createLinearGradient(0, sy - sr, 0, sy + sr); sg.addColorStop(0, pal.fg); sg.addColorStop(0.45, pal.acc); sg.addColorStop(1, mixHex(pal.acc, '#7a1fa2', 0.6));
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 7); ctx.fill();
+      ctx.save(); ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 7); ctx.clip(); ctx.fillStyle = 'rgba(25,0,50,.55)';
+      for (let i = 0; i < 6; i++) { const y = sy + sr * (0.1 + i * 0.17), h = sr * (0.03 + i * 0.026); ctx.fillRect(sx - sr, y, sr * 2, h); }
+      ctx.restore();
+      for (let i = 0; i < 3; i++) { const wh = 26 * u, y = H * 0.5 + i * 38 * u; for (let x = -10 * u; x < W; x += wh * 5) drawVec(ctx, 'wave', x, y, wh * 5, wh, { ink: pal.fg, acc: pal.fg, bg: 'rgba(0,0,0,0)', lw: 3.2 * u, alpha: 0.8 - i * 0.2 }); }
+      const L = layoutBlock(ctx, (s) => c.fm(s, 800), oneLine(c.text).toUpperCase(), W * 0.88, 200 * u, 50 * u, 3);
+      const lh = L.size * 0.96, th = L.lines.length * lh, cy = posFrac(c, 0.76, { top: 0.58, mid: 0.7, bot: 0.84 }) * H;
+      c.layer(() => {
+        ctx.fillStyle = pal.fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = c.fm(L.size, 800);
+        ctx.shadowColor = 'rgba(25,0,50,.45)'; ctx.shadowBlur = 14 * u;
+        L.lines.forEach((ln, i) => ctx.fillText(ln, W / 2, cy - th / 2 + lh * (i + 0.5)));
+      });
+      if (!c.hidden) { ctx.fillStyle = pal.acc; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.font = fontCss('spacemono', 26 * u, 700); drawSpaced(ctx, (c.sub || 'SUMMER ' + (2025 + (c.seed % 3))).toUpperCase(), W / 2, H * 0.955, 6 * u, 'center'); }
+    },
+  },
+
+  /* 43. Quote Card — карточка для карусели: цитата крупно, номер слайда, стрелка дальше */
+  {
+    id: 'quote', name: 'Quote Card', note: 'Цитата для карусели: номер, кавычка, подпись, стрелка', font: 'instrument', aux: ['spacemono'],
+    positions: ['top', 'mid', 'bot'],
+    pals: [{ bg: '#efe9dd', fg: '#1b1a17', acc: '#c8412b' }, { bg: '#d9d0f3', fg: '#1f1740', acc: '#6a4ce0' }, { bg: '#d7ff3f', fg: '#101010', acc: '#101010' }, { bg: '#111111', fg: '#f4efe4', acc: '#ff8a5c' }],
+    draw(c) {
+      const { ctx, W, H, u, pal } = c, dr = mulberry32(c.seed * 31 + 7);
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); grain(ctx, W, H, 0.06);
+      const mx = W * 0.085, parts = c.sub && !c.hidden ? subParts(c.sub) : [];
+      ctx.fillStyle = pal.fg; ctx.textBaseline = 'alphabetic';
+      if (!c.hidden) {
+        ctx.font = fontCss('spacemono', 24 * u, 700); ctx.textAlign = 'left'; ctx.fillText('01/0' + (3 + (c.seed % 6)), mx, H * 0.075);
+        ctx.textAlign = 'right'; ctx.fillText(parts[0] || '@letters', W - mx, H * 0.075);
+        ctx.fillRect(mx, H * 0.095, W - mx * 2, Math.max(1, 1.6 * u));
+        ctx.textAlign = 'left'; ctx.font = fontCss('spacemono', 24 * u, 400);
+        ctx.fillText('— ' + (parts[1] || pick(dr, NAMES)), mx, H * 0.925);
+        drawVec(ctx, 'arrow', W - mx - W * 0.17, H * 0.9, W * 0.17, W * 0.07, { ink: pal.fg, acc: pal.fg, bg: 'rgba(0,0,0,0)', lw: 5 * u });
+      }
+      ctx.fillStyle = pal.acc; ctx.font = fontCss('instrument', W * 0.42, 400); ctx.textAlign = 'left'; ctx.fillText('“', mx - W * 0.012, H * 0.3);
+      const L = layoutBlock(ctx, (s) => c.fm(s, 400), oneLine(c.text), W - mx * 2, 190 * u, 36 * u, 8);
+      const lh = L.size * 1.08, th = L.lines.length * lh, cy = posFrac(c, 0.55, { top: 0.4, mid: 0.54, bot: 0.66 }) * H;
+      c.layer(() => { ctx.fillStyle = pal.fg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = c.fm(L.size, 400); L.lines.forEach((ln, i) => ctx.fillText(ln, mx, cy - th / 2 + lh * (i + 0.5))); });
+      drawVec(ctx, 'sparkle', W * 0.78, H * 0.13, W * 0.1, W * 0.1, { ink: pal.fg, acc: pal.acc, bg: pal.bg, lw: 3 * u });
+    },
+  },
+
+  /* 44. Big Drop — акцентный анонс: гигантский текст по ширине, плашка-бегущая строка, штамп с датой */
+  {
+    id: 'announce', name: 'Big Drop', note: 'Анонс: слова на всю ширину, бегущая строка, штамп с датой', font: 'archivoblack', aux: ['spacemono'],
+    positions: [],
+    pals: [{ bg: '#e8ff3a', fg: '#0d0d0d', acc: '#0d0d0d' }, { bg: '#ff3b2f', fg: '#fff4e8', acc: '#0d0d0d' }, { bg: '#2d3bff', fg: '#f6f1d8', acc: '#ffd23f' }, { bg: '#0d0d0d', fg: '#f4f4f0', acc: '#e8ff3a' }],
+    draw(c) {
+      const { ctx, W, H, u, pal } = c, dr = mulberry32(c.seed * 31 + 7);
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); grain(ctx, W, H, 0.07);
+      const parts = c.sub && !c.hidden ? subParts(c.sub) : [];
+      const words = oneLine(c.text).toUpperCase().split(/\s+/).filter(Boolean);
+      while (words.length > 4) { const a = words.pop(); words[words.length - 1] += ' ' + a; }
+      const mx = W * 0.05, maxW = W - mx * 2;
+      const sizes = words.map((t) => fitSize(ctx, (s) => c.fm(s, 400), t, maxW, 400 * u, 24 * u));
+      const regionH = H * 0.62; let tot = sizes.reduce((a, s) => a + s * 0.86, 0), k = tot > regionH ? regionH / tot : 1;
+      const top = H * 0.15 + (regionH - tot * k) / 2;
+      c.layer(() => {
+        ctx.fillStyle = pal.fg; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; let y = top;
+        words.forEach((t, i) => { const s = sizes[i] * k; ctx.font = c.fm(s, 400); y += s * 0.82; ctx.fillText(t, mx, y); y += s * 0.04; });
+      });
+      if (!c.hidden) {
+        ctx.fillStyle = pal.fg; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.font = fontCss('spacemono', 26 * u, 700);
+        ctx.fillText('NEW DROP', mx, H * 0.065); ctx.textAlign = 'right'; ctx.fillText(parts[1] || 'LIVE NOW', W - mx, H * 0.065);
+        const bh = H * 0.075;
+        ctx.save(); ctx.translate(W / 2, H * 0.865); ctx.rotate(-0.07); ctx.fillStyle = pal.acc; ctx.fillRect(-W, -bh / 2, W * 2, bh);
+        ctx.fillStyle = pal.bg; ctx.font = fontCss('spacemono', bh * 0.42, 700); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        const unit = ((parts[0] || oneLine(c.text)).toUpperCase()) + '   ●   '; let x = -W * 0.6; while (x < W * 0.6) { ctx.fillText(unit, x, 0); x += ctx.measureText(unit).width; }
+        ctx.restore();
+        const bs = W * 0.22;
+        drawVec(ctx, 'burst', W - mx - bs, H * 0.74 - bs * 0.5, bs, bs, { ink: pal.fg, acc: pal.fg, bg: pal.bg, lw: 0, rot: 0.2 });
+        ctx.save(); ctx.translate(W - mx - bs / 2, H * 0.74); ctx.rotate(0.2); ctx.fillStyle = pal.bg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = fontCss('spacemono', bs * 0.17, 700);
+        const dt = fakeDate(dr).split(' – ')[0].replace(/^(\d)\./, '0$1.'); ctx.fillText(dt, 0, -bs * 0.08); ctx.font = fontCss('spacemono', bs * 0.11, 700); ctx.fillText('2026', 0, bs * 0.09); ctx.restore();
+      }
+    },
+  },
+
+  /* 45. Menu Card — меню кафе или бара: рамка, иллюстрация, заголовок, позиции с точками и ценами */
+  {
+    id: 'menu', name: 'Menu Card', note: 'Меню: рамка, рисунок, позиции с ценами через точки', font: 'dmserif', aux: ['spacemono'],
+    positions: [],
+    pals: [{ bg: '#f1e8d6', fg: '#2a2118', acc: '#9a3b26' }, { bg: '#1d2a24', fg: '#efe6cf', acc: '#d9b45a' }, { bg: '#f5d9d0', fg: '#33201f', acc: '#a8324a' }],
+    draw(c) {
+      const { ctx, W, H, u, pal } = c, dr = mulberry32(c.seed * 31 + 7);
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); grain(ctx, W, H, 0.07);
+      ctx.strokeStyle = pal.fg; ctx.lineWidth = Math.max(1, 2.4 * u);
+      const f = W * 0.04; ctx.strokeRect(f, f, W - f * 2, H - f * 2); ctx.lineWidth = Math.max(1, 1.2 * u); ctx.strokeRect(f * 1.5, f * 1.5, W - f * 3, H - f * 3);
+      const art = ['cup', 'glass', 'bottle'][c.seed % 3 < 0 ? 0 : Math.abs(c.seed) % 3];
+      const as = Math.min(W, H) * 0.14;
+      drawVec(ctx, art, W / 2 - as / 2, H * 0.085, as, as * (art === 'cup' ? 1 : 1.25), { ink: pal.fg, acc: pal.acc, bg: pal.bg, lw: 4.5 * u });
+      const L = layoutBlock(ctx, (s) => c.fm(s, 400), oneLine(c.text), W * 0.72, 120 * u, 40 * u, 2);
+      const lh = L.size * 1.0, ty = H * 0.3;
+      c.layer(() => { ctx.fillStyle = pal.fg; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.font = c.fm(L.size, 400); L.lines.forEach((ln, i) => ctx.fillText(ln, W / 2, ty + L.size * 0.4 + lh * i)); });
+      const ry = ty + L.size * 0.4 + lh * (L.lines.length - 1) + 30 * u;
+      ctx.fillStyle = pal.acc; ctx.fillRect(W * 0.3, ry, W * 0.4, Math.max(1, 2 * u)); ctx.fillRect(W * 0.3, ry + 7 * u, W * 0.4, Math.max(1, 1 * u));
+      if (c.hidden) return;
+      let items = c.sub ? c.sub.split(/[\n;|]+/).map((t) => t.trim()).filter(Boolean) : ['Espresso 3.5', 'Flat white 4.5', 'Cappuccino 4.5', 'Filter V60 6', 'Matcha latte 6', 'Croissant 3'];
+      items = items.slice(0, 9);
+      const lx = W * 0.14, rx = W * 0.86, top = ry + 56 * u, step = Math.min(92 * u, (H * 0.88 - top) / items.length), fs = Math.min(36 * u, step * 0.46);
+      ctx.fillStyle = pal.fg; ctx.textBaseline = 'alphabetic';
+      items.forEach((it, i) => {
+        const m = it.match(/^(.*?)[\s,]+([\d.,]+\s?[₽€$]?)$/), name = m ? m[1] : it, price = m ? m[2] : '';
+        const y = top + step * i;
+        ctx.font = fontCss('spacemono', fs, 700); ctx.textAlign = 'left'; ctx.fillText(name, lx, y);
+        if (price) {
+          ctx.textAlign = 'right'; ctx.fillText(price, rx, y);
+          const x0 = lx + ctx.measureText(name).width + 14 * u, x1 = rx - ctx.measureText(price).width - 14 * u; ctx.save(); ctx.fillStyle = pal.acc;
+          for (let x = x0; x < x1; x += 11 * u) { ctx.beginPath(); ctx.arc(x, y - 6 * u, 1.8 * u, 0, 7); ctx.fill(); } ctx.restore();
+        }
+      });
+      drawVec(ctx, 'leaf', f * 1.9, H - f * 1.9 - H * 0.1, W * 0.06, H * 0.1, { ink: pal.fg, acc: pal.acc, bg: pal.bg, lw: 3 * u, rot: -0.3 });
+      drawVec(ctx, 'leaf', W - f * 1.9 - W * 0.06, H - f * 1.9 - H * 0.1, W * 0.06, H * 0.1, { ink: pal.fg, acc: pal.acc, bg: pal.bg, lw: 3 * u, rot: 0.3, flip: true });
+    },
+  },
+
+  /* 46. Trail Badge — круглая нашивка: горы внутри кольца, заголовок по дуге сверху, подпись снизу */
+  {
+    id: 'badge', name: 'Trail Badge', note: 'Круглая нашивка: горы, текст по дуге сверху и снизу', font: 'bigshoulders', aux: ['spacemono'],
+    positions: ['top', 'mid', 'bot'],
+    pals: [{ fg: '#ffffff', acc: '#f1c94a' }, { fg: '#111111', acc: '#e8553a' }, { fg: '#f4efe0', acc: '#7fd1a8' }],
+    draw(c) {
+      const { ctx, W, H, u, photo, pal } = c;
+      coverRect(ctx, photo, 0, 0, W, H); grade(ctx, 0, 0, W, H, { contrast: 1.06, bright: pal.fg === '#111111' ? 12 : -26 });
+      const light = pal.fg === '#111111';
+      const cx = W / 2, cy = posFrac(c, 0.5, { top: 0.36, mid: 0.5, bot: 0.64 }) * H, R = Math.min(W, H) * 0.38;
+      ctx.fillStyle = light ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.38)'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
+      ctx.strokeStyle = pal.fg; ctx.lineWidth = 7 * u; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
+      ctx.lineWidth = 2.5 * u; ctx.beginPath(); ctx.arc(cx, cy, R * 0.66, 0, 7); ctx.stroke();
+      drawVec(ctx, 'mountains', cx - R * 0.5, cy - R * 0.3, R * 1.0, R * 0.55, { ink: pal.fg, acc: pal.acc, bg: light ? 'rgba(255,255,255,.2)' : 'rgba(0,0,0,.25)', lw: 4 * u });
+      drawVec(ctx, 'sun', cx - R * 0.14, cy - R * 0.5, R * 0.28, R * 0.28, { ink: pal.fg, acc: pal.acc, bg: 'rgba(0,0,0,0)', lw: 2 * u });
+      const arc = (txt, r, dir, font) => {
+        ctx.font = font; const ws = [...txt].map((ch) => ctx.measureText(ch).width + 3 * u), total = ws.reduce((a, b) => a + b, 0) / r;
+        let t = -total / 2;
+        [...txt].forEach((ch, i) => {
+          const a = t + ws[i] / r / 2; t += ws[i] / r;
+          ctx.save(); ctx.translate(cx, cy); ctx.textAlign = 'center';
+          if (dir > 0) { ctx.rotate(a); ctx.textBaseline = 'alphabetic'; ctx.fillText(ch, 0, -r); } else { ctx.rotate(-a); ctx.textBaseline = 'top'; ctx.fillText(ch, 0, r); }
+          ctx.restore();
+        });
+      };
+      const ring = R * 0.83, top = oneLine(c.text).toUpperCase();
+      let ts = R * 0.3; ctx.font = c.fm(ts, 800); { const w = [...top].reduce((a, ch) => a + ctx.measureText(ch).width + 3 * u, 0); const maxArc = Math.PI * 1.25 * ring; if (w > maxArc) ts *= maxArc / w; }
+      c.layer(() => { ctx.fillStyle = pal.fg; arc(top, ring - ts * 0.78, 1, c.fm(ts, 800)); });
+      if (!c.hidden) { ctx.fillStyle = pal.acc; arc((c.sub || 'EST. 2026').toUpperCase(), ring - R * 0.04, -1, fontCss('spacemono', R * 0.12, 700)); }
     },
   },
 ];

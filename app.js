@@ -1,6 +1,6 @@
 import { createMascot } from './mascots.js';
 import {
-  STYLES, RATIOS, FONTS, LOOKS, RANDOM_PAIRS, render, ensureFonts, hasCyrillic,
+  STYLES, RATIOS, FONTS, LOOKS, RANDOM_PAIRS, render, ensureFonts, linkFont, hasCyrillic,
   createPlaceholder, fileToCanvas, applyLook, makeBackground, trimBars, drawFontSample,
   makeBlock, newBlockId, splitBlock, mergeBlocks, generateText, captionBlocks, hasPhotoBg, accentKey, paperOf, drawPaperSwatch, BLEND, TEXTURES, makeLayer, onTextureLoad, registerTexture, textureSource,
 } from './render.js';
@@ -22,13 +22,8 @@ const THUMB_W = 440;
 const POS_LABELS = { auto: 'Авто', top: 'Верх', mid: 'Центр', bot: 'Низ' };
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-/* ---------- шрифты: каждый подключается отдельным запросом, чтобы один сбой не ломал остальные ---------- */
-FONTS.forEach((f) => {
-  const l = document.createElement('link');
-  l.rel = 'stylesheet';
-  l.href = `https://fonts.googleapis.com/css2?family=${f.gf}&display=swap`;
-  document.head.append(l);
-});
+/* ---------- шрифты: подключаются по требованию (render.js → linkFont); сразу — только нужные шаблонам ---------- */
+STYLES.forEach((s) => [s.font, ...(s.aux || [])].forEach(linkFont));
 
 /* ---------- анимации: Motion, если загрузился, иначе Web Animations API ---------- */
 function anim(el, kf, opts = {}) {
@@ -268,6 +263,7 @@ function setTr(patch) { const t = Object.assign(getTr(), patch); t.dx = clamp(t.
 
 function usedFontIds() {
   const ids = new Set(['inter', 'montserrat', 'unbounded', 'rubik', 'oswald', 'playfair', 'caveat', 'neucha', 'plex', 'amatic', 'bubbles', 'puddles', 'wetpaint']);
+  STYLES.forEach((s) => { ids.add(s.font); (s.aux || []).forEach((x) => ids.add(x)); });
   if (state.globalFont) ids.add(state.globalFont);
   Object.values(state.fonts).forEach((f) => ids.add(f));
   Object.values(state.words).forEach((m) => Object.values(m).forEach((w) => w.font && ids.add(w.font)));

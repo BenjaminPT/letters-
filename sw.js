@@ -1,5 +1,5 @@
 /* letters- — сервис-воркер: оболочка работает офлайн, шрифты и Motion кэшируются при первом заходе. */
-const VERSION = 'letters-v16';
+const VERSION = 'letters-v17';
 const SHELL = [
   './',
   'index.html',
@@ -7,6 +7,7 @@ const SHELL = [
   'app.js',
   'render.js',
   'mascots.js',
+  'vectors.js',
   'manifest.webmanifest',
   'favicon.svg',
   'icons/icon-192.png',
