@@ -58,6 +58,17 @@ export const FONTS = [
   { id: 'laferme', label: 'La Ferme', fam: 'Rubik', w: 900, gf: 'Rubik:wght@900', kind: 'Авторский · по образцу (A–G, L, M, P–V, 0–6)', fb: FB.blob, glyphs: 'laferme', alias: { O: '0', I: '1', Z: '2' }, fx: { rot: 0.05, sx: 0.06, sy: 0.08, skew: 0.08, dy: 0.02, dx: 0, grow: 0.06, gap: 0.03 } },
   { id: 'scrawl', label: 'Scrawl', fam: 'Neucha', w: 400, gf: 'Neucha', kind: 'Авторский · маркер', fb: FB.hand, fx: { rot: 0.1, sx: 0.1, sy: 0.18, skew: 0.1, dy: 0.08, dx: 0, grow: 0.035, gap: 0.03 } },
   { id: 'bagel', label: 'Bagel Fat One', fam: 'Bagel Fat One', w: 400, gf: 'Bagel+Fat+One', kind: 'Пухлый', fb: FB.blob },
+  { id: 'unifraktur', label: 'UnifrakturCook', fam: 'UnifrakturCook', w: 700, gf: 'UnifrakturCook:wght@700', kind: 'Готика', fb: FB.disp },
+  { id: 'pirata', label: 'Pirata One', fam: 'Pirata One', w: 400, gf: 'Pirata+One', kind: 'Готика', fb: FB.disp },
+  { id: 'bricolage', label: 'Bricolage Grotesque', fam: 'Bricolage Grotesque', w: 800, gf: 'Bricolage+Grotesque:wght@700;800', kind: 'Современный гротеск', fb: FB.sans },
+  { id: 'youngserif', label: 'Young Serif', fam: 'Young Serif', w: 400, gf: 'Young+Serif', kind: 'Мягкий серьёзный', fb: FB.serif },
+  { id: 'chango', label: 'Chango', fam: 'Chango', w: 400, gf: 'Chango', kind: 'Надутый', fb: FB.blob },
+  { id: 'titanone', label: 'Titan One', fam: 'Titan One', w: 400, gf: 'Titan+One', kind: 'Надутый', fb: FB.blob },
+  { id: 'pixelify', label: 'Pixelify Sans', fam: 'Pixelify Sans', w: 700, gf: 'Pixelify+Sans:wght@500;700', kind: 'Пиксельный', fb: FB.mono },
+  { id: 'domine', label: 'Domine', fam: 'Domine', w: 700, gf: 'Domine:wght@700', kind: 'Брусковый', fb: FB.slab },
+  { id: 'rozha', label: 'Rozha One', fam: 'Rozha One', w: 400, gf: 'Rozha+One', kind: 'Жирный дидон', fb: FB.serif },
+  { id: 'gasoek', label: 'Gasoek One', fam: 'Gasoek One', w: 400, gf: 'Gasoek+One', kind: 'Тяжёлый плакатный', fb: FB.sans },
+  { id: 'familjen', label: 'Familjen Grotesk', fam: 'Familjen Grotesk', w: 700, gf: 'Familjen+Grotesk:wght@600;700', kind: 'Гротеск', fb: FB.sans },
   { id: 'bitter', label: 'Bitter', fam: 'Bitter', w: 800, gf: 'Bitter:wght@700;800', kind: 'Брусковый', fb: FB.slab },
   { id: 'robotoslab', label: 'Roboto Slab', fam: 'Roboto Slab', w: 800, gf: 'Roboto+Slab:wght@700;800', kind: 'Брусковый', fb: FB.slab },
   { id: 'alfa', label: 'Alfa Slab One', fam: 'Alfa Slab One', w: 400, gf: 'Alfa+Slab+One', kind: 'Плакатный брусок', fb: FB.slab },
@@ -678,6 +689,32 @@ function sheet(ctx, x, y, w, h, o = {}) {
 }
 
 /* ---------- стили ---------- */
+
+/* трекинг (межбуквенный интервал) в пикселях; где браузер не умеет — просто пропускается */
+const trk = (ctx, px) => { if ('letterSpacing' in ctx) ctx.letterSpacing = px.toFixed(2) + 'px'; };
+
+/* порядок слоёв «буквы ↔ рисунок»: front — буквы поверх, behind — буквы под рисунком,
+   mix — буквы поверх, но по диагонали рисунок снова заходит на них */
+function depthStack(c, box, art, txt) {
+  const { ctx } = c, m = c.depth || 'front';
+  if (m === 'behind') { txt(); art(true); return; }
+  art(false); txt();
+  if (m === 'mix') {
+    ctx.save(); ctx.beginPath(); ctx.moveTo(box[0] + box[2], box[1]); ctx.lineTo(box[0] + box[2], box[1] + box[3]); ctx.lineTo(box[0], box[1] + box[3]); ctx.closePath(); ctx.clip();
+    art(true); ctx.restore();
+  }
+}
+
+/* рваный прямоугольник — край бумаги */
+function tornPath(dr, x, y, w, h, j) {
+  const p = new Path2D(), step = Math.max(8, Math.min(w, h) / 16), pts = [];
+  for (let t = 0; t < w; t += step) pts.push([x + t, y + (dr() - 0.5) * j]);
+  for (let t = 0; t < h; t += step) pts.push([x + w + (dr() - 0.5) * j, y + t]);
+  for (let t = w; t > 0; t -= step) pts.push([x + t, y + h + (dr() - 0.5) * j]);
+  for (let t = h; t > 0; t -= step) pts.push([x + (dr() - 0.5) * j, y + t]);
+  pts.forEach((q, i) => (i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1]))); p.closePath(); return p;
+}
+
 export const STYLES = [
   /* 1 */
   {
@@ -1993,7 +2030,7 @@ export const STYLES = [
       const L = layoutBlock(ctx, (s) => c.fm(s, 800), oneLine(c.text), W * 0.6, 150 * u, 40 * u, 2);
       const lh = L.size * 0.98, size = Math.min(L.size, (H * 0.15) / (L.lines.length * 0.98));
       c.layer(() => {
-        ctx.fillStyle = pal.fg; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = c.fm(size, 800);
+        ctx.fillStyle = pal.fg; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = c.fm(size, 800); trk(ctx, -size * 0.012);
         L.lines.forEach((ln, i) => ctx.fillText(ln, mx, H * 0.055 + size * 0.9 + lh * (size / L.size) * i));
       });
     },
@@ -2001,7 +2038,7 @@ export const STYLES = [
 
   /* 36. Snowline — афиша тура: фото сверху, абзац и гигантский заголовок на нём, ниже серый список городов с датами */
   {
-    id: 'snow', name: 'Snowline Tour', note: 'Фото-шапка, белый заголовок, серый список городов и дат', font: 'archivo',
+    id: 'snow', name: 'Snowline Tour', note: 'Фото-шапка, белый заголовок, серый список городов и дат', font: 'inter', aux: ['archivo'],
     positions: [],
     pals: [{ bg: '#ffffff', fg: '#b3b5c1', acc: '#ffffff' }, { bg: '#0e1116', fg: '#5d6472', acc: '#f4f6fa' }, { bg: '#f2e9dc', fg: '#b59f86', acc: '#ffffff' }],
     draw(c) {
@@ -2018,13 +2055,13 @@ export const STYLES = [
         wrapWords(ctx, fontCss('archivo', 30 * u, 500), para, W * 0.93).slice(0, 4).forEach((ln, i) => ctx.fillText(ln, mx, H * 0.255 + i * 31 * u));
       }
       const L = layoutBlock(ctx, (s) => c.fm(s, 700), oneLine(c.text), W * 0.93, 210 * u, 50 * u, 1);
-      c.layer(() => { ctx.fillStyle = pal.acc; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = c.fm(L.size, 700); ctx.fillText(L.lines[0], mx, ph - L.size * 0.1); });
+      c.layer(() => { ctx.fillStyle = pal.acc; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = c.fm(L.size, 700); trk(ctx, -L.size * 0.045); ctx.fillText(L.lines[0], mx, ph - L.size * 0.1); });
       const rows = c.sub ? subParts(c.sub).slice(0, 5) : c.hidden ? [] : ['Milano,', 'Cortina,', 'Livigno,', 'Verona'];
       if (rows.length) {
         const top = ph + H * 0.005, bot = H * 0.995, avail = bot - top;
         let size = 160 * u;
         for (let i = 0; i < 40; i++) { ctx.font = c.fm(size, 700); const wmax = Math.max(...rows.map((t) => ctx.measureText(t).width)); if (wmax <= W * 0.7 && rows.length * size * 0.9 <= avail) break; size *= 0.94; }
-        ctx.fillStyle = pal.fg; ctx.textAlign = 'left'; ctx.font = c.fm(size, 700);
+        ctx.fillStyle = pal.fg; ctx.textAlign = 'left'; ctx.font = c.fm(size, 700); trk(ctx, -size * 0.045);
         const step = Math.min(size * 0.9, avail / rows.length);
         rows.forEach((t, i) => {
           const y = top + step * (i + 0.86);
@@ -2041,7 +2078,7 @@ export const STYLES = [
 
   /* 37. Line Flyer — афиша с линейной иллюстрацией и моно-шрифтом, вертикальные подписи по краям */
   {
-    id: 'lineart', name: 'Line Flyer', note: 'Линейный рисунок, моно-заголовок, вертикальные подписи', font: 'sharetech', aux: ['spacemono'],
+    id: 'lineart', name: 'Line Flyer', note: 'Линейный рисунок, моно-заголовок, буквы над или под рисунком', font: 'sharetech', aux: ['spacemono'], art: true,
     positions: [],
     pals: [{ bg: '#ffffff', fg: '#2a2422', acc: '#2a2422' }, { bg: '#f6f1e6', fg: '#1d1b19', acc: '#c8412b' }, { bg: '#1b1b1b', fg: '#f2efe6', acc: '#f2efe6' }, { bg: '#cfe0f2', fg: '#14213d', acc: '#14213d' }],
     draw(c) {
@@ -2051,24 +2088,24 @@ export const STYLES = [
       const bottom = c.hidden ? '' : parts[0] || 'Wine & Sound';
       const left = c.hidden ? '' : parts[1] || pick(dr, PLACES).replace(' · ', ', ');
       const right = c.hidden ? '' : parts[2] || 'Music selection by ' + pick(dr, NAMES);
-      const art = 'pour';
-      drawVec(ctx, art, W * 0.14, H * 0.2, W * 0.8, H * 0.66, { ink: pal.fg, acc: pal.acc, bg: pal.bg, lw: 8 * u, rot: 0.02 });
-      ctx.fillStyle = pal.fg; ctx.textBaseline = 'middle';
-      ctx.font = fontCss('spacemono', 26 * u, 700);
+      ctx.fillStyle = pal.fg; ctx.textBaseline = 'middle'; ctx.font = fontCss('spacemono', 26 * u, 700);
       if (left) { ctx.save(); ctx.translate(W * 0.048, H * 0.54); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillText(left, 0, 0); ctx.restore(); }
       if (right) { ctx.save(); ctx.translate(W * 0.955, H * 0.64); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillText(right, 0, 0); ctx.restore(); }
       if (bottom) { const s = fitSize(ctx, (z) => c.fm(z, 400), bottom, W * 0.82, 110 * u, 24 * u); ctx.font = c.fm(s, 400); ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; ctx.fillText(bottom, W * 0.965, H * 0.975); }
-      const L = layoutBlock(ctx, (s) => c.fm(s, 400), oneLine(c.text), W * 0.8, 120 * u, 40 * u, 2);
-      c.layer(() => {
+      const box = [W * 0.1, H * 0.12, W * 0.84, H * 0.74];
+      const art = () => drawVec(ctx, 'pour', ...box, { ink: pal.fg, acc: pal.acc, bg: pal.bg, lw: 8 * u, rot: 0.02 });
+      const L = layoutBlock(ctx, (s) => c.fm(s, 400), oneLine(c.text), W * 0.86, 210 * u, 40 * u, 2);
+      const txt = () => c.layer(() => {
         ctx.fillStyle = pal.fg; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = c.fm(L.size, 400);
-        L.lines.forEach((ln, i) => ctx.fillText(ln, W * 0.1, H * 0.012 + L.size * 0.95 + L.size * 1.02 * i));
+        L.lines.forEach((ln, i) => ctx.fillText(ln, W * 0.1, H * 0.1 + L.size * 0.95 * (i + 1)));
       });
+      depthStack(c, box, art, txt);
     },
   },
 
-  /* 38. Magazine Kite — журнальная обложка: огромное строчное название, фото, три колонки внизу */
+  /* 38. Magazine Kite — журнальная обложка: огромное строчное название, змей, фото, три колонки внизу */
   {
-    id: 'kite', name: 'Magazine Cover', note: 'Журнал: огромное строчное название, фото, три колонки', font: 'gloock',
+    id: 'kite', name: 'Magazine Cover', note: 'Журнал: огромное название, змей над или под буквами, три колонки', font: 'gloock', art: true,
     positions: [],
     pals: [{ bg: '#e9e6df', fg: '#161412', acc: '#161412' }, { bg: '#efe3d3', fg: '#2b1d14', acc: '#9a4a2c' }, { bg: '#dfe6ea', fg: '#10202c', acc: '#10202c' }, { bg: '#161616', fg: '#f2efe8', acc: '#f2efe8' }],
     draw(c) {
@@ -2089,8 +2126,7 @@ export const STYLES = [
         wrapWords(ctx, ctx.font, parts[1] || lorem(dr, 16), W * 0.2).slice(0, 6).forEach((ln, i) => ctx.fillText(ln, W * 0.075, H * 0.135 + i * 13 * u));
         ctx.globalAlpha = 1;
         ctx.fillRect(W * 0.03, H * 0.905, W * 0.94, Math.max(1, 1.4 * u));
-        const cols = [parts[2] || 'Dimensions', parts[3] || 'Portfolio', parts[4] || 'Interview'];
-        cols.forEach((t, i) => {
+        [parts[2] || 'Dimensions', parts[3] || 'Portfolio', parts[4] || 'Interview'].forEach((t, i) => {
           const x = W * (0.07 + i * 0.335);
           ctx.font = F.grot(10 * u, 800); ctx.fillText(t.toUpperCase(), x, H * 0.935);
           ctx.font = F.grot(9.5 * u, 500); ctx.globalAlpha = 0.8;
@@ -2098,16 +2134,18 @@ export const STYLES = [
           ctx.globalAlpha = 1;
         });
       }
-      const title = oneLine(c.text).toLowerCase();
-      const L = layoutBlock(ctx, (s) => c.fm(s, 400), title, W * 0.7, 360 * u, 70 * u, 1);
+      const L = layoutBlock(ctx, (s) => c.fm(s, 400), oneLine(c.text).toLowerCase(), W * 0.7, 360 * u, 70 * u, 1);
       const size = Math.min(L.size, H * 0.2);
-      c.layer(() => { ctx.fillStyle = pal.fg; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; ctx.font = c.fm(size, 400); ctx.fillText(L.lines[0], W * 0.975, H * 0.2); });
+      const kw = W * 0.19, box = [W * 0.48, H * 0.0, kw, kw * 2.1];
+      const art = () => drawVec(ctx, 'kite', ...box, { ink: pal.fg, acc: pal.fg === '#161412' || isDark(pal.bg) ? pal.acc : pal.acc, bg: pal.bg, lw: 2.6 * u, rot: 0.28 });
+      const txt = () => c.layer(() => { ctx.fillStyle = pal.fg; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; ctx.font = c.fm(size, 400); trk(ctx, -size * 0.03); ctx.fillText(L.lines[0], W * 0.975, H * 0.2); });
+      depthStack(c, box, art, txt);
     },
   },
 
-  /* 39. Now Poster — бумажный плакат на тёмном поле: колонки, линейки, гигантский заголовок, фото */
+  /* 39. Paper Poster — бумажный плакат на тёмном поле; дерево заходит на гигантский заголовок */
   {
-    id: 'nowposter', name: 'Paper Poster', note: 'Лист на тёмном фоне: колонки, линейки, гигантский заголовок', font: 'bigshoulders',
+    id: 'nowposter', name: 'Paper Poster', note: 'Лист на тёмном фоне, дерево перекрывает буквы или лежит за ними', font: 'bigshoulders', art: true, depth: 'behind',
     positions: [],
     pals: [{ bg: '#0a0a0a', fg: '#0e0e0e', acc: '#f2f0ea' }, { bg: '#1d3b2f', fg: '#142a21', acc: '#efe8d6' }, { bg: '#17171c', fg: '#1b1730', acc: '#d9cdfa' }, { bg: '#e7e1d6', fg: '#1a1a1a', acc: '#ffffff' }],
     draw(c) {
@@ -2117,114 +2155,122 @@ export const STYLES = [
       ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 24 * u; ctx.shadowOffsetY = 6 * u; ctx.fillStyle = pal.acc; ctx.fillRect(px, py, pw, ph); ctx.restore();
       ctx.save(); ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip(); grain(ctx, W, H, 0.12); ctx.restore();
       const m = pw * 0.03, ix = px + m, iw = pw - m * 2, r1 = py + ph * 0.215, r2 = py + ph * 0.475;
-      const ink = pal.fg;
+      const ink = pal.fg, gap = r2 - r1, lw1 = Math.max(1, u * 1.4);
       ctx.fillStyle = ink; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
       if (!c.hidden) {
         ctx.font = fontCss('spacemono', Math.max(5, pw * 0.0125), 400);
-        const cw = iw * 0.3;
-        [0, 1, 2].forEach((i) => wrapWords(ctx, ctx.font, lorem(dr, 22), cw).slice(0, 6).forEach((ln, k) => ctx.fillText(ln, ix + i * iw * 0.36 + (i === 2 ? iw * 0.02 : 0), py + ph * 0.045 + k * pw * 0.016)));
-        ctx.font = fontCss('spacemono', Math.max(5, pw * 0.0135), 700);
-        ctx.fillText(c.sub || 'Now or never.', ix, py + ph * 0.18);
+        [0, 1, 2].forEach((i) => wrapWords(ctx, ctx.font, lorem(dr, 22), iw * 0.3).slice(0, 6).forEach((ln, k) => ctx.fillText(ln, ix + i * iw * 0.36 + (i === 2 ? iw * 0.02 : 0), py + ph * 0.045 + k * pw * 0.016)));
+        ctx.font = fontCss('spacemono', Math.max(5, pw * 0.0135), 700); ctx.fillText(c.sub || 'Now or never.', ix, py + ph * 0.18);
       }
-      ctx.fillRect(ix, r1, iw, Math.max(1, u * 1.4)); ctx.fillRect(ix, r2, iw, Math.max(1, u * 1.4));
-      const gap = r2 - r1;
-      const text = oneLine(c.text).toUpperCase();
-      const L = layoutBlock(ctx, (s) => c.fm(s, 800), text, iw, gap / 0.78, 20 * u, 1);
-      const size = Math.min(L.size, gap / 0.78);
-      c.layer(() => { ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.font = c.fm(size, 800); ctx.fillText(L.lines[0], ix + iw / 2, r2 - gap * 0.05); });
-      const fy = r2 + Math.max(1, u * 1.4), fh = py + ph - m - fy;
+      ctx.fillRect(ix, r1, iw, lw1); ctx.fillRect(ix, r2, iw, lw1);
+      const fy = r2 + lw1, fh = py + ph - m - fy;
       ctx.save(); ctx.beginPath(); ctx.rect(ix, fy, iw, fh); ctx.clip(); coverRect(ctx, photo, ix, fy, iw, fh, 0.5, 0.5); ctx.restore();
       grade(ctx, ix, fy, iw, fh, { contrast: 1.04 });
-      ctx.fillStyle = ink; ctx.fillRect(ix, py + ph - m, iw, Math.max(1, u * 1.4));
+      ctx.fillStyle = ink; ctx.fillRect(ix, py + ph - m, iw, lw1);
+      const L = layoutBlock(ctx, (s) => c.fm(s, 800), oneLine(c.text).toUpperCase(), iw, gap / 0.78, 20 * u, 1);
+      const size = Math.min(L.size, gap / 0.78);
+      const tw = iw * 0.64, th2 = tw * 1.2, box = [ix + iw * 0.5 - tw / 2 + iw * 0.04, r1 + gap * 0.5 - th2 * 0.3, tw, th2];
+      const art = () => { ctx.save(); ctx.beginPath(); ctx.rect(ix, r1 + lw1, iw, py + ph - m - r1); ctx.clip(); drawVec(ctx, 'tree', ...box, { ink: '#3b2f26', acc: '#86b043', bg: pal.acc, lw: 5 * u }); ctx.restore(); };
+      const txt = () => c.layer(() => { ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.font = c.fm(size, 800); trk(ctx, -size * 0.02); ctx.fillText(L.lines[0], ix + iw / 2, r2 - gap * 0.05); });
+      depthStack(c, box, art, txt);
     },
   },
 
   /* 40. Happy Hours — зернистый цвет, контурная бутылка и штопор, крупный заголовок, моно-подписи */
   {
-    id: 'happy', name: 'Happy Hours', note: 'Зерно, контурные бутылка и штопор, моно-подписи по углам', font: 'fraunces', aux: ['plex'],
+    id: 'happy', name: 'Happy Hours', note: 'Зерно, контурные бутылка и штопор: буквы перед ними, за ними или вперемешку', font: 'fraunces', aux: ['plex'], art: true,
     positions: ['top', 'mid', 'bot'],
     pals: [{ bg: '#8e1a2b', fg: '#f2efe6', acc: '#e8a6b0' }, { bg: '#1f3d2e', fg: '#f1ecd8', acc: '#9bc4a4' }, { bg: '#2b2a6b', fg: '#f6efe0', acc: '#9aa3f0' }, { bg: '#d9482b', fg: '#fff3df', acc: '#ffd2b0' }],
     draw(c) {
       const { ctx, W, H, u, pal } = c, dr = mulberry32(c.seed * 31 + 7);
       ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); grain(ctx, W, H, 0.2);
-      drawVec(ctx, 'bottle', W * 0.44, H * 0.04, W * 0.6, H * 0.9, { ink: pal.acc, acc: pal.acc, bg: 'rgba(0,0,0,0)', lw: 11 * u, rot: 0.2, alpha: 0.55 });
-      drawVec(ctx, 'corkscrew', W * 0.04, H * 0.14, W * 0.5, H * 0.34, { ink: pal.acc, acc: pal.acc, bg: 'rgba(0,0,0,0)', lw: 11 * u, rot: -0.7, alpha: 0.55 });
       const p = c.sub && !c.hidden ? subParts(c.sub) : [];
       const tl = c.hidden ? [] : [p[0] || 'OPEN:', p[1] || '17:00 – 23:00'], tr = c.hidden ? [] : [p[2] || 'LETTERS', p[3] || 'BAR'], bl = c.hidden ? [] : [p[4] || 'THU:', p[5] || 'WINE −50%'];
       ctx.fillStyle = pal.fg; ctx.textBaseline = 'alphabetic'; ctx.font = fontCss('plex', 41 * u, 500);
       tl.forEach((t, i) => { ctx.textAlign = 'left'; ctx.fillText(t.toUpperCase(), W * 0.1, H * 0.06 + i * 48 * u); });
       tr.forEach((t, i) => { ctx.textAlign = 'right'; ctx.fillText(t.toUpperCase(), W * 0.9, H * 0.06 + i * 48 * u); });
       bl.forEach((t, i) => { ctx.textAlign = 'left'; ctx.fillText(t.toUpperCase(), W * 0.1, H * 0.9 + i * 48 * u); });
+      const box = [W * 0.04, H * 0.04, W * 0.96, H * 0.9];
+      const art = (solid) => {
+        const o = solid ? { ink: mixHex(pal.acc, pal.bg, 0.45), acc: mixHex(pal.acc, pal.bg, 0.55), bg: pal.bg } : { ink: pal.acc, acc: pal.acc, bg: 'rgba(0,0,0,0)', alpha: 0.55 };
+        drawVec(ctx, 'bottle', W * 0.44, H * 0.04, W * 0.6, H * 0.9, { ...o, lw: 11 * u, rot: 0.2 });
+        drawVec(ctx, 'corkscrew', W * 0.04, H * 0.14, W * 0.5, H * 0.34, { ...o, lw: 11 * u, rot: -0.7 });
+      };
       const L = layoutBlock(ctx, (s) => c.fm(s, 800), oneLine(c.text).toUpperCase(), W * 0.78, 230 * u, 50 * u, 3);
       const lh = L.size * 1.0, th = L.lines.length * lh, cy = posFrac(c, 0.56, { top: 0.32, mid: 0.52, bot: 0.74 }) * H;
-      c.layer(() => {
+      const txt = () => c.layer(() => {
         ctx.save(); ctx.translate(W * 0.1, cy); ctx.rotate(-0.045);
-        ctx.fillStyle = pal.fg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = c.fm(L.size, 800);
+        ctx.fillStyle = pal.fg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = c.fm(L.size, 800); trk(ctx, -L.size * 0.015);
         L.lines.forEach((ln, i) => ctx.fillText(ln, i * L.size * 0.5, -th / 2 + lh * (i + 0.5)));
         ctx.restore();
       });
+      depthStack(c, box, art, txt);
     },
   },
 
   /* 41. Sticker Pop — фото + пухлый заголовок с цветной тенью и векторные стикеры */
   {
-    id: 'stickers', name: 'Sticker Pop', note: 'Фото, заголовок с тенью, стикеры: искра, взрыв, смайл, сердце', font: 'shrikhand', aux: ['spacemono'],
+    id: 'stickers', name: 'Sticker Pop', note: 'Фото, заголовок с тенью, стикеры сверху или под буквами', font: 'shrikhand', aux: ['spacemono'], art: true,
     positions: ['top', 'mid', 'bot'],
     pals: [{ fg: '#ffffff', acc: '#ffd23f' }, { fg: '#111111', acc: '#ff5fa2' }, { fg: '#fff3f7', acc: '#7cf3c9' }, { fg: '#ffffff', acc: '#ff6a2b' }],
     draw(c) {
-      const { ctx, W, H, u, photo, pal } = c, dr = mulberry32(c.seed * 31 + 7);
+      const { ctx, W, H, u, photo, pal } = c;
       coverRect(ctx, photo, 0, 0, W, H); grade(ctx, 0, 0, W, H, { contrast: 1.08, bright: -8 });
       const st = { ink: '#111111', acc: pal.acc, bg: '#ffffff', lw: 5 * u };
       const L = layoutBlock(ctx, (s) => c.fm(s, 400), oneLine(c.text), W * 0.84, 210 * u, 60 * u, 3);
       const lh = L.size * 1.0, th = L.lines.length * lh, cy = posFrac(c, 0.62, { top: 0.3, mid: 0.5, bot: 0.72 }) * H;
-      c.layer(() => {
+      const m1 = Math.min(W, H * 0.9), bx = W * 0.66, by = H * 0.045, bs = W * 0.28;
+      const art = () => {
+        const s1 = W * 0.17;
+        drawVec(ctx, 'sparkle', W * 0.07, H * 0.07, s1, s1, { ...st, rot: -0.2 });
+        drawVec(ctx, 'sparkle', W * 0.8, H * 0.5 - (cy > H * 0.55 ? H * 0.24 : -H * 0.2), s1 * 0.55, s1 * 0.55, { ...st, lw: 4 * u, rot: 0.3 });
+        drawVec(ctx, 'burst', bx, by, bs, bs, { ...st, rot: 0.15 });
+        if (!c.hidden) {
+          ctx.save(); ctx.translate(bx + bs / 2, by + bs / 2); ctx.rotate(0.15); ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          const tag = (c.sub || 'NEW').toUpperCase().slice(0, 12); ctx.font = fontCss('spacemono', fitSize(ctx, (z) => fontCss('spacemono', z, 700), tag, bs * 0.58, 40 * u, 12 * u), 700); ctx.fillText(tag, 0, 0); ctx.restore();
+        }
+        drawVec(ctx, 'smile', W * 0.06, H * 0.95 - m1 * 0.16, m1 * 0.16, m1 * 0.16, { ...st, rot: -0.15 });
+        drawVec(ctx, 'heart', W * 0.78, H * 0.95 - m1 * 0.15, m1 * 0.15, m1 * 0.15, { ...st, rot: 0.2 });
+        drawVec(ctx, 'heart', W * 0.66, cy - th / 2 - m1 * 0.07, m1 * 0.17, m1 * 0.17, { ...st, rot: -0.25 });
+        drawVec(ctx, 'arrow', W * 0.28, H * 0.95 - m1 * 0.12, m1 * 0.3, m1 * 0.12, { ink: pal.fg, acc: pal.fg, bg: 'rgba(0,0,0,0)', lw: 6 * u, rot: -0.05 });
+      };
+      const txt = () => c.layer(() => {
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = c.fm(L.size, 400); ctx.lineJoin = 'round';
-        ctx.save(); ctx.translate(0, 0);
         ctx.fillStyle = '#111111'; L.lines.forEach((ln, i) => ctx.fillText(ln, W / 2 + L.size * 0.045, cy - th / 2 + lh * (i + 0.5) + L.size * 0.05));
-        ctx.restore();
         ctx.fillStyle = pal.acc; L.lines.forEach((ln, i) => ctx.fillText(ln, W / 2 + L.size * 0.025, cy - th / 2 + lh * (i + 0.5) + L.size * 0.03));
         ctx.fillStyle = pal.fg; L.lines.forEach((ln, i) => ctx.fillText(ln, W / 2, cy - th / 2 + lh * (i + 0.5)));
       });
-      const s1 = W * 0.17;
-      drawVec(ctx, 'sparkle', W * 0.07, H * 0.07, s1, s1, { ...st, rot: -0.2 });
-      drawVec(ctx, 'sparkle', W * 0.8, H * 0.5 - (cy > H * 0.55 ? H * 0.24 : -H * 0.2), s1 * 0.55, s1 * 0.55, { ...st, lw: 4 * u, rot: 0.3 });
-      const bx = W * 0.66, by = H * 0.045, bs = W * 0.28;
-      drawVec(ctx, 'burst', bx, by, bs, bs, { ...st, rot: 0.15 });
-      if (!c.hidden) {
-        ctx.save(); ctx.translate(bx + bs / 2, by + bs / 2); ctx.rotate(0.15); ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        const tag = (c.sub || 'NEW').toUpperCase().slice(0, 12); ctx.font = fontCss('spacemono', fitSize(ctx, (z) => fontCss('spacemono', z, 700), tag, bs * 0.58, 40 * u, 12 * u), 700); ctx.fillText(tag, 0, 0); ctx.restore();
-      }
-      const m1 = Math.min(W, H * 0.9);
-      drawVec(ctx, 'smile', W * 0.06, H * 0.95 - m1 * 0.16, m1 * 0.16, m1 * 0.16, { ...st, rot: -0.15 });
-      drawVec(ctx, 'heart', W * 0.78, H * 0.95 - m1 * 0.15, m1 * 0.15, m1 * 0.15, { ...st, rot: 0.2 });
-      drawVec(ctx, 'arrow', W * 0.28, H * 0.95 - m1 * 0.12, m1 * 0.3, m1 * 0.12, { ink: pal.fg, acc: pal.fg, bg: 'rgba(0,0,0,0)', lw: 6 * u, rot: -0.05 });
+      depthStack(c, [0, 0, W, H], art, txt);
     },
   },
 
-  /* 42. Retro Sun — закат: ретро-солнце с полосами, волны, плотный заголовок и моно-подпись */
+  /* 42. Retro Sun — закат: полосатое солнце, волны, плотный заголовок, который заходит на солнце */
   {
-    id: 'sunset', name: 'Retro Sun', note: 'Закат: полосатое солнце, волны, плотный заголовок', font: 'syne', aux: ['spacemono'],
+    id: 'sunset', name: 'Retro Sun', note: 'Закат: полосатое солнце, буквы перед солнцем или за ним', font: 'syne', aux: ['spacemono'], art: true,
     positions: ['top', 'mid', 'bot'],
     pals: [{ fg: '#fff1d6', acc: '#ff7a3d' }, { fg: '#eafff6', acc: '#5cf0c0' }, { fg: '#ffffff', acc: '#ff4fa3' }, { fg: '#fff6e0', acc: '#ffc928' }],
     draw(c) {
-      const { ctx, W, H, u, photo, pal } = c, dr = mulberry32(c.seed * 31 + 7);
+      const { ctx, W, H, u, photo, pal } = c;
       coverRect(ctx, photo, 0, 0, W, H); grade(ctx, 0, 0, W, H, { gray: 0.55, contrast: 1.1, bright: -22, tint: [255, 226, 205] });
       const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(20,0,40,.35)'); gr.addColorStop(0.5, 'rgba(20,0,40,.05)'); gr.addColorStop(1, 'rgba(20,0,40,.7)');
       ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
       const sx = W / 2, sy = H * 0.3, sr = Math.min(W, H) * 0.24;
-      const sg = ctx.createLinearGradient(0, sy - sr, 0, sy + sr); sg.addColorStop(0, pal.fg); sg.addColorStop(0.45, pal.acc); sg.addColorStop(1, mixHex(pal.acc, '#7a1fa2', 0.6));
-      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 7); ctx.fill();
-      ctx.save(); ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 7); ctx.clip(); ctx.fillStyle = 'rgba(25,0,50,.55)';
-      for (let i = 0; i < 6; i++) { const y = sy + sr * (0.1 + i * 0.17), h = sr * (0.03 + i * 0.026); ctx.fillRect(sx - sr, y, sr * 2, h); }
-      ctx.restore();
       for (let i = 0; i < 3; i++) { const wh = 26 * u, y = H * 0.5 + i * 38 * u; for (let x = -10 * u; x < W; x += wh * 5) drawVec(ctx, 'wave', x, y, wh * 5, wh, { ink: pal.fg, acc: pal.fg, bg: 'rgba(0,0,0,0)', lw: 3.2 * u, alpha: 0.8 - i * 0.2 }); }
+      const art = () => {
+        const sg = ctx.createLinearGradient(0, sy - sr, 0, sy + sr); sg.addColorStop(0, pal.fg); sg.addColorStop(0.45, pal.acc); sg.addColorStop(1, mixHex(pal.acc, '#7a1fa2', 0.6));
+        ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 7); ctx.fill();
+        ctx.save(); ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 7); ctx.clip(); ctx.fillStyle = 'rgba(25,0,50,.55)';
+        for (let i = 0; i < 6; i++) { const y = sy + sr * (0.1 + i * 0.17), h = sr * (0.03 + i * 0.026); ctx.fillRect(sx - sr, y, sr * 2, h); }
+        ctx.restore();
+      };
       const L = layoutBlock(ctx, (s) => c.fm(s, 800), oneLine(c.text).toUpperCase(), W * 0.88, 200 * u, 50 * u, 3);
-      const lh = L.size * 0.96, th = L.lines.length * lh, cy = posFrac(c, 0.76, { top: 0.58, mid: 0.7, bot: 0.84 }) * H;
-      c.layer(() => {
-        ctx.fillStyle = pal.fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = c.fm(L.size, 800);
+      const lh = L.size * 0.96, th = L.lines.length * lh, cy = posFrac(c, 0.58, { top: 0.3, mid: 0.52, bot: 0.8 }) * H;
+      const txt = () => c.layer(() => {
+        ctx.fillStyle = pal.fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = c.fm(L.size, 800); trk(ctx, -L.size * 0.02);
         ctx.shadowColor = 'rgba(25,0,50,.45)'; ctx.shadowBlur = 14 * u;
         L.lines.forEach((ln, i) => ctx.fillText(ln, W / 2, cy - th / 2 + lh * (i + 0.5)));
       });
+      depthStack(c, [sx - sr, sy - sr, sr * 2, sr * 2], art, txt);
       if (!c.hidden) { ctx.fillStyle = pal.acc; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.font = fontCss('spacemono', 26 * u, 700); drawSpaced(ctx, (c.sub || 'SUMMER ' + (2025 + (c.seed % 3))).toUpperCase(), W / 2, H * 0.955, 6 * u, 'center'); }
     },
   },
@@ -2357,6 +2403,222 @@ export const STYLES = [
       let ts = R * 0.3; ctx.font = c.fm(ts, 800); { const w = [...top].reduce((a, ch) => a + ctx.measureText(ch).width + 3 * u, 0); const maxArc = Math.PI * 1.25 * ring; if (w > maxArc) ts *= maxArc / w; }
       c.layer(() => { ctx.fillStyle = pal.fg; arc(top, ring - ts * 0.78, 1, c.fm(ts, 800)); });
       if (!c.hidden) { ctx.fillStyle = pal.acc; arc((c.sub || 'EST. 2026').toUpperCase(), ring - R * 0.04, -1, fontCss('spacemono', R * 0.12, 700)); }
+    },
+  },
+
+  /* ================= v18: пять авторских шаблонов по трендам 2026–2027 ================= */
+
+  /* 47. Zine Collage — зин-коллаж: рваные фото, скотч, рукописная пометка, буквы-«вырезки» на бумажных плашках */
+  {
+    id: 'zine', name: 'Zine Collage', note: 'Рваные фото, скотч, рукопись, буквы-вырезки; фото поверх букв или под ними', font: 'anton', aux: ['caveat', 'instrument'], art: true,
+    positions: ['top', 'mid', 'bot'],
+    pals: [{ bg: '#e9e2d3', fg: '#141414', acc: '#e5412d' }, { bg: '#d9e2ee', fg: '#14213d', acc: '#ffb800' }, { bg: '#f1d4da', fg: '#2a1a1d', acc: '#2e5bff' }],
+    draw(c) {
+      const { ctx, W, H, u, photo, pal } = c, dr = mulberry32(c.seed * 31 + 7);
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); grain(ctx, W, H, 0.14);
+      const px = W * 0.1, py = H * 0.17, pw = W * 0.64, ph = H * 0.5;
+      const cy = posFrac(c, 0.74, { top: 0.12, mid: 0.5, bot: 0.8 }) * H;
+      const art = () => {
+        const tornPhoto = (cx, cyy, w, h, rot, seed, fx, fy, zoom) => {
+          ctx.save(); ctx.translate(cx, cyy); ctx.rotate(rot);
+          ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 16 * u; ctx.shadowOffsetY = 7 * u;
+          ctx.fillStyle = '#fbfaf5'; ctx.fill(tornPath(mulberry32(seed), -w / 2, -h / 2, w, h, 12 * u));
+          ctx.shadowColor = 'transparent';
+          const m = 14 * u, ip = tornPath(mulberry32(seed + 9), -w / 2 + m, -h / 2 + m, w - m * 2, h - m * 2, 5 * u);
+          ctx.clip(ip);
+          try { ctx.filter = 'contrast(1.08) saturate(1.12)'; } catch (e) { /* без фильтра */ }
+          coverRect(ctx, photo, -w / 2 + m, -h / 2 + m, w - m * 2, h - m * 2, fx, fy, zoom);
+          ctx.restore();
+        };
+        tornPhoto(px + pw / 2, py + ph / 2, pw, ph, -0.045, c.seed + 3, 0.5, 0.45, 1);
+        tornPhoto(W * 0.74, py + ph * 0.86, W * 0.34, H * 0.22, 0.07, c.seed + 11, 0.7, 0.3, 1.8);
+        ctx.save(); ctx.fillStyle = 'rgba(255,214,90,.78)';
+        [[px + pw * 0.08, py - 6 * u, -0.5], [px + pw * 0.92, py + 4 * u, 0.55], [W * 0.62, py + ph * 0.74, 0.4]].forEach(([x, y, r]) => { ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.fillRect(-W * 0.07, -12 * u, W * 0.14, 24 * u); ctx.restore(); });
+        ctx.restore();
+        drawVec(ctx, 'burst', W * 0.8, py - H * 0.05, W * 0.16, W * 0.16, { ink: pal.fg, acc: pal.acc, bg: '#fff', lw: 3.5 * u, rot: 0.2 });
+        if (!c.hidden) {
+          ctx.save(); ctx.translate(W * 0.88, py + H * 0.03); ctx.rotate(0.2); ctx.fillStyle = pal.fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.font = fontCss('caveat', W * 0.045, 700); ctx.fillText((c.sub || pick(dr, ['new!', 'wow', 'yes', 'drop'])).slice(0, 10), 0, 0); ctx.restore();
+        }
+        drawVec(ctx, 'arrow', W * 0.1, py + ph + H * 0.015, W * 0.2, W * 0.08, { ink: pal.fg, acc: pal.fg, bg: 'rgba(0,0,0,0)', lw: 5 * u, rot: -0.35 });
+      };
+      const txt = () => c.layer(() => {
+        const text = oneLine(c.text), words = text.split(' ').filter(Boolean), maxW = W * 0.86;
+        let size = 190 * u, lines = [];
+        for (let k = 0; k < 40; k++) {
+          ctx.font = c.fm(size, 400); const cw = (ch) => ctx.measureText(ch).width + size * 0.26;
+          lines = []; let cur = [];
+          words.forEach((w) => { const trial = [...cur, w], wd = trial.join(' ').split('').reduce((a, ch) => a + cw(ch), 0); if (wd > maxW && cur.length) { lines.push(cur.join(' ')); cur = [w]; } else cur = trial; });
+          if (cur.length) lines.push(cur.join(' '));
+          const wide = Math.max(...lines.map((l) => l.split('').reduce((a, ch) => a + cw(ch), 0)));
+          if (lines.length <= 3 && wide <= maxW) break; size *= 0.92;
+        }
+        const lh = size * 1.12, top = cy - (lines.length * lh) / 2, chips = [pal.fg, pal.acc, '#ffffff', pal.bg], rd = mulberry32(c.seed * 13 + 5);
+        lines.forEach((ln, li) => {
+          ctx.font = c.fm(size, 400); const cw = (ch) => ctx.measureText(ch).width + size * 0.26;
+          const total = ln.split('').reduce((a, ch) => a + cw(ch), 0); let x = (W - total) / 2;
+          for (const ch of ln) {
+            const w = cw(ch);
+            if (ch !== ' ') {
+              const bgc = chips[Math.floor(rd() * 4)], rot = (rd() - 0.5) * 0.16, alt = rd() < 0.3;
+              ctx.save(); ctx.translate(x + w / 2, top + lh * (li + 0.5) + (rd() - 0.5) * size * 0.08); ctx.rotate(rot);
+              ctx.fillStyle = bgc; ctx.shadowColor = 'rgba(0,0,0,.22)'; ctx.shadowBlur = 6 * u; ctx.shadowOffsetY = 3 * u;
+              ctx.fillRect(-w / 2, -size * 0.58, w, size * 1.12); ctx.shadowColor = 'transparent';
+              ctx.fillStyle = isDark(bgc) ? '#f6f1e6' : '#141414'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+              ctx.font = alt ? fontCss('instrument', size * 1.08, 400) : c.fm(size, 400); ctx.fillText(ch, 0, size * 0.04); ctx.restore();
+            }
+            x += w;
+          }
+        });
+      });
+      depthStack(c, [px, py, pw, ph + H * 0.1], art, txt);
+    },
+  },
+
+  /* 48. Pixel Terminal — low-fi: битмап-фото с дизерингом в окне старой ОС, строка команды с курсором */
+  {
+    id: 'pixel', name: 'Pixel Terminal', note: 'Low-fi: фото в битмап-дизеринге, окно старой ОС, курсор', font: 'pixelify', aux: ['pixel'],
+    positions: [],
+    pals: [{ bg: '#c9d6ff', fg: '#0b0b3a', acc: '#ff4fa3' }, { bg: '#0b0f0a', fg: '#7dff6a', acc: '#7dff6a' }, { bg: '#fdf0d5', fg: '#1a1a1a', acc: '#ff5a1f' }],
+    draw(c) {
+      const { ctx, W, H, u, photo, pal, textOnly } = c, dr = mulberry32(c.seed * 31 + 7);
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+      const dk = isDark(pal.bg), dark = dk ? pal.bg : pal.fg, light = dk ? pal.fg : mixHex(pal.bg, '#ffffff', 0.4);
+      const wx = W * 0.07, wy = H * 0.07, ww = W * 0.86, wh = H * 0.62, bar = 46 * u, bw = Math.max(2, 4 * u);
+      ctx.fillStyle = pal.fg; ctx.fillRect(wx + 14 * u, wy + 14 * u, ww, wh);
+      ctx.fillStyle = pal.bg; ctx.fillRect(wx, wy, ww, wh);
+      ctx.strokeStyle = pal.fg; ctx.lineWidth = bw; ctx.strokeRect(wx, wy, ww, wh);
+      ctx.fillStyle = pal.fg; ctx.fillRect(wx, wy, ww, bar);
+      ctx.fillStyle = pal.bg; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = fontCss('pixel', 18 * u, 400); ctx.fillText('LETTERS.EXE', wx + 18 * u, wy + bar / 2 + 1);
+      [0, 1, 2].forEach((i) => { ctx.fillStyle = i === 2 ? pal.acc : pal.bg; ctx.fillRect(wx + ww - (3 - i) * 34 * u, wy + bar / 2 - 10 * u, 20 * u, 20 * u); });
+      const ax = wx + bw + 12 * u, ay = wy + bar + 12 * u, aw = ww - bw * 2 - 24 * u, ah = wh - bar - bw - 24 * u;
+      const p = Math.max(3, Math.round(6 * u)), sw = Math.max(8, Math.floor(aw / p)), sh = Math.max(8, Math.floor(ah / p));
+      if (!textOnly) {
+        const sm = document.createElement('canvas'); sm.width = sw; sm.height = sh; const sx = sm.getContext('2d', { willReadFrequently: true });
+        coverRect(sx, photo, 0, 0, sw, sh);
+        const id = sx.getImageData(0, 0, sw, sh), d = id.data, B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+        const pc = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)], dc = pc(mixHex(dark, '#000000', 0)), lc = pc(mixHex(light, '#000000', 0));
+        for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+          const i = (y * sw + x) * 4, l = ((0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) / 255 - 0.5) * 1.25 + 0.5, on = l > (B[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+          const col = on ? lc : dc; d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
+        }
+        sx.putImageData(id, 0, 0); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(sm, ax, ay, sw * p, sh * p); ctx.restore();
+        ctx.strokeStyle = pal.fg; ctx.lineWidth = bw; ctx.strokeRect(ax, ay, sw * p, sh * p);
+      }
+      const L = layoutBlock(ctx, (s) => c.fm(s, 700), '> ' + oneLine(c.text), W * 0.86, 120 * u, 28 * u, 2);
+      const lh = L.size * 1.1, ty = H * 0.745;
+      c.layer(() => {
+        ctx.fillStyle = pal.fg; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = c.fm(L.size, 700);
+        L.lines.forEach((ln, i) => ctx.fillText(ln, W * 0.07, ty + L.size * 0.8 + lh * i));
+        const last = L.lines[L.lines.length - 1]; ctx.fillStyle = pal.acc; ctx.fillRect(W * 0.07 + ctx.measureText(last).width + L.size * 0.15, ty + lh * (L.lines.length - 1) + L.size * 0.1, L.size * 0.5, L.size * 0.8);
+      });
+      if (!c.hidden) {
+        const by = H * 0.925, bh = 28 * u, segs = 20, done = 6 + Math.floor(dr() * 12);
+        ctx.strokeStyle = pal.fg; ctx.lineWidth = bw * 0.7; ctx.strokeRect(W * 0.07, by, W * 0.62, bh);
+        for (let i = 0; i < segs; i++) { ctx.fillStyle = i < done ? pal.acc : 'rgba(0,0,0,0)'; if (i < done) ctx.fillRect(W * 0.07 + 5 * u + i * ((W * 0.62 - 10 * u) / segs), by + 5 * u, (W * 0.62 - 10 * u) / segs - 3 * u, bh - 10 * u); }
+        ctx.fillStyle = pal.fg; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.font = fontCss('pixel', 20 * u, 400); ctx.fillText((c.sub || Math.round((done / segs) * 100) + '%').toUpperCase().slice(0, 14), W * 0.93, by + bh / 2);
+      }
+    },
+  },
+
+  /* 49. Puffy Gloss — надутые глянцевые буквы с хромовым бликом на насыщенном фото, искры-«стразы» */
+  {
+    id: 'puffy', name: 'Puffy Gloss', note: 'Надутые глянцевые буквы, искры; искры перед буквами или за ними', font: 'chango', art: true,
+    positions: ['top', 'mid', 'bot'],
+    pals: [{ fg: '#2a0a4a', acc: '#ff7ad9' }, { fg: '#06324a', acc: '#6ee7ff' }, { fg: '#3a1200', acc: '#ffd23f' }],
+    draw(c) {
+      const { ctx, W, H, u, photo, pal } = c;
+      coverRect(ctx, photo, 0, 0, W, H); grade(ctx, 0, 0, W, H, { gray: -0.3, contrast: 1.1, bright: -6 });
+      const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(0,0,0,.05)'); gr.addColorStop(1, 'rgba(0,0,0,.45)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+      const L = layoutBlock(ctx, (s) => c.fm(s, 400), oneLine(c.text), W * 0.9, 270 * u, 60 * u, 3);
+      const lh = L.size * 0.96, th = L.lines.length * lh, cy = posFrac(c, 0.5, { top: 0.28, mid: 0.5, bot: 0.74 }) * H;
+      const art = () => {
+        const s = Math.min(W, H);
+        [[0.1, -0.05, 0.2, -0.2], [0.78, 0.0, 0.14, 0.3], [0.05, 0.12, 0.09, 0.1], [0.84, 0.15, 0.2, -0.1]].forEach(([fx, fy, fs, r]) => {
+          const x = W * fx, y = cy - th / 2 + th * fy - s * fs * 0.4;
+          drawVec(ctx, 'sparkle', x, y + (fy > 0.05 ? th * 0.7 : 0), s * fs, s * fs, { ink: '#ffffff', acc: '#ffffff', bg: '#fff', lw: 2 * u, rot: r });
+        });
+      };
+      const txt = () => c.layer(() => {
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = c.fm(L.size, 400); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+        const g = ctx.createLinearGradient(0, cy - th / 2, 0, cy + th / 2);
+        g.addColorStop(0, '#ffffff'); g.addColorStop(0.2, mixHex(pal.acc, '#ffffff', 0.55)); g.addColorStop(0.48, pal.acc); g.addColorStop(0.5, mixHex(pal.acc, '#000000', 0.12)); g.addColorStop(1, mixHex(pal.acc, '#000000', 0.38));
+        const draws = (fn) => L.lines.forEach((ln, i) => fn(ln, W / 2, cy - th / 2 + lh * (i + 0.5)));
+        ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 20 * u; ctx.shadowOffsetY = 12 * u; ctx.strokeStyle = pal.fg; ctx.lineWidth = L.size * 0.2; draws((t, x, y) => ctx.strokeText(t, x, y)); ctx.restore();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = L.size * 0.1; draws((t, x, y) => ctx.strokeText(t, x, y));
+        ctx.fillStyle = g; draws((t, x, y) => ctx.fillText(t, x, y));
+      });
+      depthStack(c, [0, cy - th / 2 - H * 0.1, W, th + H * 0.2], art, txt);
+    },
+  },
+
+  /* 50. Editorial Grid — строгая сетка: гарнитурный заголовок заходит на фото или прячется за ним, оглавление, номер выпуска */
+  {
+    id: 'editorial', name: 'Editorial Grid', note: 'Сетка, оглавление, номер выпуска; заголовок поверх фото или под ним', font: 'instrument', aux: ['spacemono'], art: true,
+    positions: ['top', 'mid', 'bot'],
+    pals: [{ bg: '#f4f1ea', fg: '#141414', acc: '#e5412d' }, { bg: '#e3e7ea', fg: '#0f1c26', acc: '#2b59ff' }, { bg: '#1a1a1a', fg: '#f1ede4', acc: '#ffb340' }],
+    draw(c) {
+      const { ctx, W, H, u, photo, pal } = c, dr = mulberry32(c.seed * 31 + 7);
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); grain(ctx, W, H, 0.05);
+      const gx = W * 0.05, gw = W * 0.9, col = gw / 6, hl = Math.max(1, u * 1.2);
+      ctx.fillStyle = pal.fg; ctx.globalAlpha = 0.14; for (let i = 0; i <= 6; i++) ctx.fillRect(gx + col * i, H * 0.04, hl, H * 0.92); ctx.globalAlpha = 1;
+      ctx.fillRect(gx, H * 0.075, gw, hl); ctx.fillRect(gx, H * 0.945, gw, hl);
+      ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = fontCss('spacemono', 21 * u, 700);
+      const parts = c.sub && !c.hidden ? subParts(c.sub) : [];
+      if (!c.hidden) {
+        ctx.fillText('No.' + String(1 + (c.seed % 28)).padStart(2, '0'), gx, H * 0.052); ctx.textAlign = 'center'; ctx.fillText((parts[0] || 'SS ' + (26 + (c.seed % 2))).toUpperCase(), W / 2, H * 0.052);
+        ctx.textAlign = 'right'; ctx.fillText('LETTERS', gx + gw, H * 0.052);
+        ctx.textAlign = 'left'; ctx.font = fontCss('spacemono', 18 * u, 400); ctx.fillText('01 / 12', gx, H * 0.97); ctx.textAlign = 'right'; ctx.fillText('→', gx + gw, H * 0.97);
+        const items = (parts.length > 1 ? parts.slice(1, 7) : ['Mood', 'Material', 'People', 'Place', 'Notes']);
+        ctx.textAlign = 'left'; ctx.font = fontCss('spacemono', 20 * u, 700);
+        items.forEach((t, i) => { const y = H * 0.14 + i * 44 * u; ctx.fillStyle = pal.acc; ctx.fillText(String(i + 1).padStart(2, '0'), gx + 6 * u, y); ctx.fillStyle = pal.fg; ctx.fillText(t.toUpperCase().slice(0, 12), gx + 54 * u, y); ctx.globalAlpha = 0.14; ctx.fillRect(gx, y + 22 * u, col * 1.9, hl); ctx.globalAlpha = 1; });
+      }
+      const bx = gx + col * 2, by = H * 0.115, bw2 = col * 4, bh = H * 0.56;
+      const cy = posFrac(c, 0.74, { top: 0.28, mid: 0.52, bot: 0.8 }) * H;
+      const L = layoutBlock(ctx, (s) => c.fm(s, 400), oneLine(c.text), gw, 250 * u, 60 * u, 2);
+      const lh = L.size * 0.92, th = L.lines.length * lh;
+      const art = () => {
+        ctx.save(); ctx.beginPath(); ctx.rect(bx, by, bw2, bh); ctx.clip(); coverRect(ctx, photo, bx, by, bw2, bh); ctx.restore();
+        grade(ctx, bx, by, bw2, bh, { contrast: 1.04, bright: 2 });
+        drawVec(ctx, 'sparkle', bx + bw2 - col * 0.55, by - col * 0.3, col * 0.9, col * 0.9, { ink: pal.fg, acc: pal.acc, bg: pal.bg, lw: 2.5 * u, rot: 0.2 });
+        if (!c.hidden) { ctx.fillStyle = '#ffffff'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; ctx.font = fontCss('spacemono', 14 * u, 400); wrapWords(ctx, ctx.font, 'FIG. 01 — ' + lorem(dr, 6).toUpperCase(), bw2 * 0.6).slice(0, 2).forEach((ln, k) => ctx.fillText(ln, bx + bw2 - 12 * u, by + 28 * u + k * 18 * u)); }
+      };
+      const txt = () => c.layer(() => {
+        ctx.fillStyle = pal.fg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = c.fm(L.size, 400); trk(ctx, -L.size * 0.03);
+        L.lines.forEach((ln, i) => ctx.fillText(ln, gx, cy - th / 2 + lh * (i + 0.5)));
+      });
+      depthStack(c, [bx, by, bw2, bh], art, txt);
+    },
+  },
+
+  /* 51. Dark Chrome — тёмная готика: хромовый заголовок со свечением, красная подсветка, искры и тонкая рамка */
+  {
+    id: 'darkchrome', name: 'Dark Chrome', note: 'Готика и хром на тёмном фото, искры перед буквами или за ними', font: 'unifraktur', aux: ['spacemono'], art: true,
+    positions: ['top', 'mid', 'bot'],
+    pals: [{ fg: '#e9edf2', acc: '#c1121f' }, { fg: '#f6e7c1', acc: '#a8741a' }, { fg: '#dfe7ff', acc: '#3b4bff' }],
+    draw(c) {
+      const { ctx, W, H, u, photo, pal } = c;
+      coverRect(ctx, photo, 0, 0, W, H); grade(ctx, 0, 0, W, H, { gray: 0.4, contrast: 1.2, bright: -62, tint: [255, 215, 215] });
+      const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.15, W / 2, H / 2, Math.max(W, H) * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.8)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+      const m = W * 0.035; ctx.strokeStyle = pal.acc; ctx.globalAlpha = 0.8; ctx.lineWidth = Math.max(1, 2 * u); ctx.strokeRect(m, m, W - m * 2, H - m * 2); ctx.globalAlpha = 1;
+      ctx.fillStyle = pal.fg; ctx.font = fontCss('spacemono', 22 * u, 700); ctx.textBaseline = 'middle';
+      [[m * 1.8, m * 1.8], [W - m * 1.8, m * 1.8], [m * 1.8, H - m * 1.8], [W - m * 1.8, H - m * 1.8]].forEach(([x, y]) => { ctx.textAlign = 'center'; ctx.fillText('+', x, y); });
+      if (!c.hidden) { ctx.textAlign = 'center'; drawSpaced(ctx, 'EST. 2026', W / 2, H * 0.075, 8 * u, 'center'); drawSpaced(ctx, (c.sub || 'NO LIGHT NO SOUND').toUpperCase().slice(0, 28), W / 2, H * 0.93, 8 * u, 'center'); }
+      const L = layoutBlock(ctx, (s) => c.fm(s, 700), oneLine(c.text), W * 0.84, 250 * u, 60 * u, 3);
+      const lh = L.size * 0.98, th = L.lines.length * lh, cy = posFrac(c, 0.5, { top: 0.3, mid: 0.5, bot: 0.72 }) * H;
+      const art = () => {
+        const s = Math.min(W, H);
+        [[0.14, 0.18, 0.15, 0], [0.8, 0.3, 0.1, 0.2], [0.7, 0.9, 0.17, 0], [0.22, 0.88, 0.08, 0]].forEach(([fx, fy, fs]) => drawVec(ctx, 'sparkle', W * fx - s * fs / 2, cy - th / 2 + th * (fy - 0.2) - s * fs / 2, s * fs, s * fs, { ink: pal.fg, acc: pal.fg, bg: pal.fg, lw: 1.5 * u }));
+      };
+      const txt = () => c.layer(() => {
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = c.fm(L.size, 700);
+        const g = ctx.createLinearGradient(0, cy - th / 2, 0, cy + th / 2);
+        g.addColorStop(0, pal.fg); g.addColorStop(0.34, mixHex(pal.fg, '#8a93a3', 0.55)); g.addColorStop(0.5, '#23272f'); g.addColorStop(0.53, mixHex(pal.fg, '#6f7888', 0.5)); g.addColorStop(1, pal.fg);
+        ctx.save(); ctx.shadowColor = pal.acc; ctx.shadowBlur = 36 * u; ctx.fillStyle = g;
+        L.lines.forEach((ln, i) => ctx.fillText(ln, W / 2, cy - th / 2 + lh * (i + 0.5))); ctx.restore();
+        ctx.fillStyle = g; L.lines.forEach((ln, i) => ctx.fillText(ln, W / 2, cy - th / 2 + lh * (i + 0.5)));
+      });
+      depthStack(c, [0, cy - th / 2 - H * 0.1, W, th + H * 0.2], art, txt);
     },
   },
 ];
@@ -2541,6 +2803,7 @@ export function render(canvas, state, W, styleId = state.styleId, opts = {}) {
     sub: hidden ? '' : (state.sub || '').trim(),
     pal, palIndex: ci, rng,
     pos: ((state.pos || {})[id]) || null,
+    depth: ((state.depth || {})[id]) || style.depth || 'front', textOnly: !!state.textOnly,
     seed: mix, mode, lw,
     fm: (s, w) => fontCss(fontId, s, fontId === style.font ? w : undefined),
     layer(fn) {

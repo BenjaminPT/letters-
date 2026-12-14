@@ -13,7 +13,7 @@ const state = {
   photoOrig: null, photo: null, isSample: true,
   noPhoto: false, bgColor: '#ff3b4a', bgKind: 'solid', look: 'orig',
   text: '', sub: '', ratio: '4:5', seed: 0,
-  variants: {}, colors: {}, pos: {}, fonts: {}, modes: {}, strokeW: {}, tr: {}, custom: {}, words: {}, blocks: {}, tpl: {}, paper: {}, paperAmt: {}, layers: {}, selLayer: null, textOnly: false, selBlocks: [], selWords: [], globalFont: '', selWord: null, origColor: false, trim: true,
+  variants: {}, colors: {}, pos: {}, depth: {}, fonts: {}, modes: {}, strokeW: {}, tr: {}, custom: {}, words: {}, blocks: {}, tpl: {}, paper: {}, paperAmt: {}, layers: {}, selLayer: null, textOnly: false, selBlocks: [], selWords: [], globalFont: '', selWord: null, origColor: false, trim: true,
   styleId: STYLES[0].id,
 };
 
@@ -357,6 +357,11 @@ function renderEditor() {
       seg.append(b);
     });
   } else posCtl.hidden = true;
+  const dCtl = $('#ctl-depth'); dCtl.hidden = !s.art;
+  if (s.art) {
+    const cur = state.depth[id] || s.depth || 'front';
+    $$('#ed-depth button').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.depth === cur)); b.onclick = () => { state.depth[id] = b.dataset.depth; renderEditor(); histSoon(); }; });
+  }
   const tr = getTr();
   $('#ed-scale').value = String(clamp(tr.k, 0.3, 3)); $('#ed-scale-out').textContent = Math.round(tr.k * 100) + '%';
   const deg = Math.round(((tr.r * 180) / Math.PI + 540) % 360 - 180);
@@ -466,7 +471,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && placing)
 
 
 /* ---------- история (отмена / повтор), быстрые действия, направляющие ---------- */
-const HKEYS = ['text', 'sub', 'custom', 'words', 'blocks', 'tpl', 'tr', 'fonts', 'modes', 'strokeW', 'layers', 'colors', 'variants', 'textOnly', 'origColor', 'globalFont'];
+const HKEYS = ['text', 'sub', 'custom', 'words', 'blocks', 'tpl', 'tr', 'fonts', 'modes', 'strokeW', 'layers', 'colors', 'variants', 'textOnly', 'origColor', 'globalFont', 'depth'];
 const hist = { st: [], i: -1 };
 const snapNow = () => JSON.stringify(HKEYS.reduce((o, k) => { o[k] = state[k]; return o; }, {}));
 function histSync() { $('#ed-undo').disabled = hist.i <= 0; $('#ed-redo').disabled = hist.i >= hist.st.length - 1; }
